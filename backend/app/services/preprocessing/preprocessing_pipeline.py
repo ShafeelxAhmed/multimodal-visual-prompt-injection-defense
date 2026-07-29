@@ -84,18 +84,7 @@ def preprocess_document(file_path: str) -> PreprocessingResult:
         pdf_result = extract_text_from_pdf(str(path))
 
         normalized_text = normalize_text(
-        pdf_result.extracted_text
-        )
-
-        return PreprocessingResult(
-        extracted_text=normalized_text,
-        source_type="pdf",
-        success=pdf_result.success,
-        metadata={
-            "pages_processed": pdf_result.pages_processed,
-            "digital_pages": pdf_result.digital_pages,
-            "ocr_pages": pdf_result.ocr_pages,
-        },
+            pdf_result.extracted_text
         )
 
         return PreprocessingResult(
