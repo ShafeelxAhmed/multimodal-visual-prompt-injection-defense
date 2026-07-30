@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-
+from app.api.scan_routes import router as scan_router
 from app.api.chat import router as chat_router
 
 app = FastAPI(
@@ -10,7 +10,7 @@ app = FastAPI(
 
 # Register API routes
 app.include_router(chat_router)
-
+app.include_router(scan_router)
 
 @app.get("/")
 def root():

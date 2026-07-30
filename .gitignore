@@ -239,3 +239,6 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Temporary OCR output
+temp_pages/

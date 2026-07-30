@@ -1,6 +1,6 @@
 # Multimodal Visual Prompt Injection Defense
 
-A Project focused on defending multimodal AI systems against visual prompt injection attacks using OCR, rule-based detection, risk scoring, and AI-assisted security analysis.
+A backend security middleware for detecting and defending multimodal AI systems against prompt injection attacks hidden in text, images, PDFs, QR codes, and obfuscated content.
 
 ---
 
@@ -34,6 +34,20 @@ A Project focused on defending multimodal AI systems against visual prompt injec
 
 ---
 
+## Current Backend Capabilities
+
+- FastAPI backend with Swagger UI
+- Text scan endpoint: `POST /scan/text`
+- Rule-based prompt injection detection
+- Risk scoring
+- Allow/review/block decision engine
+- `SecurityReport` response object
+- OCR/PDF/QR preprocessing foundation
+- Text normalization utilities for Unicode, Base64, URL encoding, HTML entities, and zero-width characters
+- Placeholder LLM analysis stage for future Gemini integration
+
+---
+
 ## Project Structure
 
 ```text
@@ -46,6 +60,56 @@ scripts/
 
 ---
 
+## Backend Architecture
+
+```text
+API Route
+  ↓
+Security Pipeline
+  ↓
+Text Extraction
+  ↓
+Text Preprocessing
+  ↓
+Rule Engine
+  ↓
+Risk Engine
+  ↓
+LLM Analyzer Placeholder
+  ↓
+Decision Engine
+  ↓
+SecurityReport
+```
+
+Preprocessing services for images, PDFs, QR codes, and encoding normalization live separately under:
+
+```text
+backend/app/services/preprocessing/
+```
+
+Security analysis modules live under:
+
+```text
+backend/app/security/
+```
+
+---
+
 ## Current Status
 
-🚧 Project under development.
+Project is under active development.
+
+Completed:
+
+- Backend foundation
+- Initial text security scan pipeline
+- Core rule files
+- Initial preprocessing services
+
+In progress:
+
+- File preprocessing integration
+- Security report expansion
+- LLM/Gemini security analysis
+- Frontend dashboard and demo UI
