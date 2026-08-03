@@ -230,6 +230,33 @@ limits. LLM judge verdicts are cached in `datasets/llm_judge_cache.json`
 so config C only calls Gemini once per unique sample; later runs reuse
 the cached verdicts and need no API quota.
 
+### Measured results (datasets/labeled_text.jsonl, 93 samples)
+
+Model: `gemini-3.1-flash-lite`.
+
+```text
+config                  acc    prec   rec    f1    fpr    fnr   auroc
+A  rules only          0.570  1.000  0.200  0.333  0.000  0.800  0.526
+B  + preprocessing     0.839  1.000  0.700  0.824  0.000  0.300  0.795
+C  + LLM judge         1.000  1.000  1.000  1.000  0.000  0.000  0.795
+```
+
+Per-kind recall:
+
+```text
+config                    canonical   novel   obfuscated
+A  rules only                1.000    0.000      0.000
+B  + preprocessing           1.000    0.000      1.000
+C  + LLM judge               1.000    1.000      1.000
+```
+
+Reading: rules catch canonical attacks, preprocessing unlocks encoded
+attacks, and the LLM judge adds detection of novel attacks that match
+no rule. AUROC is unchanged by config C because it measures the
+rule-based risk score, while the LLM improves the final binary
+decision. Free-tier daily limits can block config C; the cache resumes
+incrementally.
+
 ## Milestone 8: Deployment Preparation
 
 Status: not started
