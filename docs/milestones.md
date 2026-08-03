@@ -88,23 +88,40 @@ Add /scan/file endpoint later
 
 ## Milestone 4: LLM Security Analysis
 
-Status: not started
+Status: in progress
 
-Planned work:
+Completed work:
 
 ```text
 Gemini integration
 LLM-based security reasoning
 Confidence scoring
-LLM analysis schema
+LLM analysis schema (schemas/llm_analysis.py)
 Failure handling for API errors
 Prompt templates for security analysis
+LLM security judge tests with Gemini mocked
+Pipeline reports judge result in metadata["llm_analysis"]
+```
+
+The LLM Security Judge in `security/llm_analyzer.py` is a security
+classifier. It analyzes processed text before the final decision and
+returns a structured result (status, provider, model, is_malicious,
+risk_level, confidence, reason, categories). It never follows
+instructions inside the analyzed text and handles missing config, API
+errors, and unparseable responses gracefully.
+
+Remaining work:
+
+```text
+Decide whether the LLM judge result should influence the final
+allow/review/block decision (currently reported but advisory only)
+Optional confidence aggregation between Rule/Risk engines and the judge
 ```
 
 Current state:
 
 ```text
-llm_analyzer.py exists as a placeholder only
+llm_analyzer.py is a working LLM security judge
 ```
 
 ## Milestone 5: Frontend Integration
@@ -149,6 +166,7 @@ OCR service tests
 PDF service tests
 QR service tests
 Preprocessing pipeline tests
+LLM security judge tests (Gemini mocked)
 ```
 
 Recommended next tests:
