@@ -1,20 +1,35 @@
 from fastapi import APIRouter, HTTPException
-from app.services.chat_service import ChatService
-chat_service = ChatService()
+
 from app.schemas.chat_schema import (
     ChatRequest,
     ChatResponse,
 )
-from app.services.secure_llm_service import (
-    SecureLLMService,
-)
+from app.services.chat_service import ChatService
 
 router = APIRouter(
     prefix="/chat",
     tags=["Chat"],
 )
 
-secure_llm = SecureLLMService()
+_chat_service: ChatService | None = None
+
+
+def get_chat_service() -> ChatService:
+    """
+    Lazily construct the chat service.
+
+    The service chain (ChatService -> SecureLLMService -> LLMService)
+    requires a GEMINI_API_KEY. Constructing it only when the endpoint
+    is called keeps importing this module safe in test environments
+    that do not have a real API key.
+    """
+
+    global _chat_service
+
+    if _chat_service is None:
+        _chat_service = ChatService()
+
+    return _chat_service
 
 
 @router.post("", response_model=ChatResponse)
@@ -22,7 +37,7 @@ def chat(request: ChatRequest):
 
     try:
 
-        response = chat_service.process_chat(
+        response = get_chat_service().process_chat(
             user_query=request.user_query,
             ocr_text=request.ocr_text,
         )

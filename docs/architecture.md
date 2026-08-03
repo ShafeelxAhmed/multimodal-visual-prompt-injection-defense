@@ -25,13 +25,37 @@ Security Pipeline
   |
   +--> Risk Engine
   |
-  +--> LLM Analyzer placeholder
+  +--> LLM Security Judge (pre-decision analysis)
   |
   +--> Decision Engine
   |
   v
 SecurityReport
 ```
+
+## Security Layers
+
+There are two separate AI security layers. They are not the same component:
+
+1. **LLM Security Judge** (pre-decision analysis)
+
+   Location: `backend/app/security/llm_analyzer.py`
+
+   A security classifier that asks Gemini whether the processed text is
+   malicious before the final decision is made. Its result is reported in
+   `SecurityReport.metadata["llm_analysis"]`. The LLM judge result does
+   not currently change the final allow/review/block decision, which is
+   still driven by the Rule Engine and Risk Engine.
+
+2. **Chat secure prompting** (post-decision final-response protection)
+
+   Location: `backend/app/api/chat.py`, `backend/app/services/secure_llm_service.py`
+
+   A final AI response layer that wraps OCR text safely before asking
+   Gemini to answer the user. It protects the final response, it does
+   not scan or judge inputs.
+
+These are separate layers and should stay independent.
 
 ## Current Text Scan Flow
 
@@ -57,7 +81,7 @@ rule_engine.py
 risk_engine.py
   |
   v
-llm_analyzer.py
+llm_analyzer.py (LLM Security Judge)
   |
   v
 decision_engine.py
@@ -107,6 +131,7 @@ Current security schemas:
 ```text
 scan_schema.py
 security_report.py
+llm_analysis.py
 ```
 
 Current preprocessing schemas:
@@ -137,9 +162,16 @@ decision_engine.py
 security_pipeline.py
 text_extractor.py
 text_preprocessor.py
-llm_analyzer.py
+llm_analyzer.py (LLM Security Judge)
 rules/
 ```
+
+The LLM Security Judge in `llm_analyzer.py` is a security classifier.
+It sends processed text to Gemini and asks whether the text is
+malicious. It never follows instructions inside the analyzed text. It
+handles missing config, API errors, and unparseable responses by
+returning a structured error result so the rest of the pipeline keeps
+running.
 
 ### Preprocessing Services
 
@@ -219,6 +251,11 @@ medium    40
 high      70
 critical  90
 ```
+
+The Decision Engine currently depends only on the Rule Engine and Risk
+Engine. The LLM Security Judge result is advisory: it is reported in
+`SecurityReport.metadata["llm_analysis"]` but does not change the final
+allow/review/block decision.
 
 ## Future Integration Plan
 
