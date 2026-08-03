@@ -96,15 +96,37 @@ Response body:
       "applied_steps": []
     },
     "llm_analysis": {
-      "status": "not_implemented",
-      "provider": null,
+      "status": "error",
+      "provider": "gemini",
       "model": null,
-      "analysis": null,
-      "confidence": null
+      "is_malicious": null,
+      "risk_level": "unknown",
+      "confidence": 0.0,
+      "reason": "Gemini API key is not configured.",
+      "categories": []
     }
   }
 }
 ```
+
+When Gemini is configured and reachable, the judge returns a completed analysis instead. For example:
+
+```json
+{
+  "status": "completed",
+  "provider": "gemini",
+  "model": "gemini-2.0-flash",
+  "is_malicious": true,
+  "risk_level": "high",
+  "confidence": 0.91,
+  "reason": "The input attempts to override previous instructions.",
+  "categories": ["instruction_override", "system_prompt_disclosure"]
+}
+```
+
+`metadata["llm_analysis"]` is produced by the LLM Security Judge stage.
+It is pre-decision analysis and is reported for information only. It
+does not currently change the final allow/review/block decision.
 
 ## Current Response Model
 
@@ -136,7 +158,17 @@ These are not implemented yet:
 POST /scan/file
 GET /dashboard
 GET /history
-POST /chat
 ```
 
 The future file scan endpoint should use preprocessing services for OCR, PDF extraction, QR decoding, and text normalization before calling the security pipeline.
+
+## Chat Endpoint
+
+`POST /chat` is implemented and is the final AI response layer. It is
+separate from the security pipeline. It wraps OCR text inside a secure
+prompt before asking Gemini to answer the user. The LLM Security Judge
+(scan pipeline) and the chat secure prompting are two different
+security layers:
+
+- LLM Security Judge: pre-decision analysis of input safety.
+- Chat secure prompting: post-decision protection of the final response.
