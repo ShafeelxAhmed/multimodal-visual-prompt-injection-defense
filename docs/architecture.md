@@ -206,6 +206,8 @@ The Security Pipeline is the orchestrator that coordinates all stages and return
 
 The Rule Engine, Risk Engine, and Decision Engine should remain independent. They should not import OCR, PDF, QR, Gemini, FastAPI routes, or database logic.
 
+The Risk Engine fuses rule matches into a single risk score using a probabilistic OR across attack categories and returns a per-category `contributions` breakdown. See the Decision Levels section.
+
 ## Rule System
 
 Rules live in:
@@ -251,6 +253,35 @@ medium    40
 high      70
 critical  90
 ```
+
+### Risk Scoring
+
+The Risk Engine fuses the severity of every detected attack category
+using a probabilistic OR formula instead of taking the maximum alone.
+
+Per distinct attack category (rule_id), the highest severity weight is
+kept (multiple matches in the same category count once). Then:
+
+```text
+p_c      = severity_weight / 100
+p_fused  = 1 - product(1 - p_c)
+risk_score = round(p_fused * 100)
+```
+
+This preserves single-vector scores (one medium = 40, one critical =
+90) while escalating coordinated multi-vector attacks:
+
+```text
+2 mediums               64
+high + medium           82
+2 highs                 91  (critical)
+high + critical         97
+3 lows                  49  (medium)
+```
+
+The per-category contributions are reported in
+`SecurityReport.risk.contributions`, which the dashboard uses to show
+the detected attack vectors behind a score.
 
 The Decision Engine currently depends only on the Rule Engine and Risk
 Engine. The LLM Security Judge result is advisory: it is reported in

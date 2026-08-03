@@ -35,6 +35,11 @@ POST /scan/text endpoint added
 Swagger test completed
 ```
 
+The Risk Engine uses probabilistic OR fusion across attack categories
+instead of a plain max severity score, and reports a per-category
+`risk.contributions` breakdown (see docs/architecture.md, Decision
+Levels).
+
 Current active rule categories:
 
 ```text
@@ -167,6 +172,7 @@ PDF service tests
 QR service tests
 Preprocessing pipeline tests
 LLM security judge tests (Gemini mocked)
+Risk engine fusion tests
 ```
 
 Recommended next tests:
@@ -174,7 +180,6 @@ Recommended next tests:
 ```text
 Rule loader tests
 Rule engine tests
-Risk engine tests
 Decision engine tests
 Security pipeline tests
 API endpoint tests
