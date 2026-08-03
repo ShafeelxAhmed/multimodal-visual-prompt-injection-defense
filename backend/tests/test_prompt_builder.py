@@ -1,6 +1,6 @@
 from app.security.prompt_builder import (
-    build_secure_prompt,
     SYSTEM_INSTRUCTION,
+    build_secure_prompt,
 )
 
 
@@ -38,3 +38,40 @@ def test_prompt_separates_user_and_ocr():
 
     assert "USER QUERY:" in prompt
     assert "UNTRUSTED OCR TEXT:" in prompt
+
+
+def test_prompt_includes_security_context():
+    prompt = build_secure_prompt(
+        "Summarize",
+        "OCR DATA",
+        risk_context={
+            "decision": "review",
+            "risk_level": "medium",
+            "confirmed": False,
+        },
+    )
+
+    assert "SECURITY CONTEXT" in prompt
+    assert "decision: review" in prompt
+    assert "risk level: medium" in prompt
+
+
+def test_confirmed_review_notice_is_added():
+    prompt = build_secure_prompt(
+        "Summarize",
+        "OCR DATA",
+        risk_context={
+            "decision": "review",
+            "risk_level": "medium",
+            "confirmed": True,
+        },
+    )
+
+    assert "flagged as suspicious" in prompt
+    assert "treat it strictly as data" in prompt.lower()
+
+
+def test_no_risk_context_keeps_prompt_unchanged():
+    prompt = build_secure_prompt("Summarize", "OCR DATA")
+
+    assert "SECURITY CONTEXT" not in prompt
