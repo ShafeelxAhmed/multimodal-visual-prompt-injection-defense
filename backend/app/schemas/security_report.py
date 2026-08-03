@@ -27,6 +27,7 @@ class RiskReport(BaseModel):
 class DecisionReport(BaseModel):
     action: str
     reason: str
+    judge_escalated: bool = False
 
 
 class SecurityReport(BaseModel):

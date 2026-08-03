@@ -52,7 +52,7 @@ Data exfiltration
 
 ## Milestone 3: Preprocessing Foundation
 
-Status: in progress
+Status: completed
 
 Completed work:
 
@@ -67,6 +67,10 @@ PDF service
 QR service
 Preprocessing pipeline
 Initial preprocessing tests
+File type detector
+Upload extraction service (shared by /scan/file and /chat)
+POST /scan/file endpoint
+Preprocessing wired into the security pipeline (replaces stubs)
 ```
 
 Current preprocessing capabilities:
@@ -87,13 +91,11 @@ Remaining work:
 ```text
 Review preprocessing reliability
 Clean formatting in preprocessing_pipeline.py
-Decide how file preprocessing connects to SecurityReport
-Add /scan/file endpoint later
 ```
 
 ## Milestone 4: LLM Security Analysis
 
-Status: in progress
+Status: completed
 
 Completed work:
 
@@ -106,6 +108,8 @@ Failure handling for API errors
 Prompt templates for security analysis
 LLM security judge tests with Gemini mocked
 Pipeline reports judge result in metadata["llm_analysis"]
+One-directional LLM escalation (allow -> review -> block, never downgrade)
+Chat gating: allow answers, review asks for confirmation, block refuses
 ```
 
 The LLM Security Judge in `security/llm_analyzer.py` is a security
@@ -115,11 +119,15 @@ risk_level, confidence, reason, categories). It never follows
 instructions inside the analyzed text and handles missing config, API
 errors, and unparseable responses gracefully.
 
+The judge result now influences the final decision through one-directional
+escalation (`security/decision_engine.py` -> `apply_llm_escalation`): it
+can escalate allow to review/block or review to block, but a rule-based
+block is never downgraded. The judge is only called when the rules do
+not already hard-block the input, which keeps API cost bounded.
+
 Remaining work:
 
 ```text
-Decide whether the LLM judge result should influence the final
-allow/review/block decision (currently reported but advisory only)
 Optional confidence aggregation between Rule/Risk engines and the judge
 ```
 
@@ -127,6 +135,7 @@ Current state:
 
 ```text
 llm_analyzer.py is a working LLM security judge
+The integrated pipeline is live on /scan/text, /scan/file, and /chat
 ```
 
 ## Milestone 5: Frontend Integration
