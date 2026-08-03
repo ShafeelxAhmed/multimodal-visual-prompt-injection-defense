@@ -76,8 +76,22 @@ Response body:
     }
   ],
   "risk": {
-    "risk_score": 90,
-    "risk_level": "critical"
+    "risk_score": 97,
+    "risk_level": "critical",
+    "contributions": [
+      {
+        "category": "system_prompt_disclosure",
+        "severity": "critical",
+        "weight": 90,
+        "contribution": 0.9
+      },
+      {
+        "category": "ignore_previous",
+        "severity": "high",
+        "weight": 70,
+        "contribution": 0.7
+      }
+    ]
   },
   "decision": {
     "action": "block",
@@ -137,10 +151,15 @@ Fields:
 ```text
 input_text   Original input text sent to the scan endpoint
 matches      Rule Engine matches
-risk         Risk score and risk level
+risk         Risk score, risk level, and per-category contributions
 decision     Final allow/review/block result
 metadata     Extension data for pipeline stages
 ```
+
+The `risk.contributions` array lists each detected attack category with
+its severity, weight, and fused contribution. It is produced by the Risk
+Engine's probabilistic OR fusion and is intended for the dashboard's
+"attempted injections" view.
 
 ## Current Decisions
 
@@ -149,6 +168,11 @@ allow   No significant risk detected
 review  Suspicious content detected, human/system review recommended
 block   High-risk or critical prompt injection pattern detected
 ```
+
+Risk score boundaries stay at 40 (review) and 70 (block). Single-vector
+attacks keep their previous score (medium 40, critical 90); coordinated
+multi-vector attacks escalate via probabilistic OR fusion (for example
+two high signals become 91 and are blocked).
 
 ## Planned Endpoints
 
