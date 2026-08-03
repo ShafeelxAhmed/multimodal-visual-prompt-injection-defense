@@ -242,3 +242,6 @@ Thumbs.db
 
 # Temporary OCR output
 temp_pages/
+
+# Ablation runtime artifact: cached LLM judge verdicts (regenerable)
+datasets/llm_judge_cache.json

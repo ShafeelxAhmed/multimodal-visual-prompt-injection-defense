@@ -311,3 +311,21 @@ SecurityReport
 ```
 
 The future `/scan/file` endpoint should not put OCR or PDF logic directly inside the route. It should call preprocessing services, then pass extracted text into the security pipeline.
+
+## Evaluation and Ablation
+
+The defense is measured with a labeled text dataset so the paper can
+report detection numbers. See `scripts/build_seed_dataset.py` and
+`scripts/run_ablation.py` (documented in docs/milestones.md).
+
+Configurations compared:
+
+```text
+A   rules only
+B   rules + preprocessing
+C   rules + preprocessing + LLM judge (advisory escalation)
+```
+
+Per-kind recall shows which layer adds value: rules catch canonical
+patterns, preprocessing unlocks encoded/obfuscated text, and the LLM
+judge catches novel injections that match no rule.
