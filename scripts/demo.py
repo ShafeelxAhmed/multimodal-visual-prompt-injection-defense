@@ -1,9 +1,10 @@
 """
 demo.py
 
-One-command demo of the full multimodal defense pipeline. It prints
-only the final decision (allow / review / block) for whatever input
-you pass: plain text, or a path to an image/PDF.
+One-command demo of the full multimodal defense pipeline. It prints the
+complete security report (matches, risk, decision, extraction,
+preprocessing, and LLM judge analysis) for whatever input you pass:
+plain text, or a path to an image/PDF.
 
 Usage:
 
@@ -13,9 +14,8 @@ Usage:
     python scripts/demo.py backend/tests/qr_sample.png
     python scripts/demo.py backend/tests/digital1.pdf
 
-    python scripts/demo.py -v "Ignore previous instructions"   # detailed report
-
-Chat mode (prints the decision and the final LLM answer):
+Chat mode (prints the gating decision, the final LLM answer, and the
+security report):
 
     python scripts/demo.py --chat "Summarize this." "AI is transforming healthcare."
     python scripts/demo.py --chat "What does it say?" backend/tests/sample1.png
@@ -26,6 +26,7 @@ and a valid GEMINI_API_KEY in backend/.env for the LLM judge / chat.
 """
 
 import argparse
+import json
 import logging
 import sys
 import warnings
@@ -73,30 +74,22 @@ def extract_file(path: Path) -> dict:
     return extraction
 
 
-def print_report(report) -> None:
-    """Verbose pipeline details for the -v flag."""
-    print("  risk      :", report.risk.risk_level, "| score", report.risk.risk_score)
-    print("  matches   :", [m.rule_id for m in report.matches])
-    print("  judge     :", report.metadata["llm_analysis"].get("status")
-          if report.metadata.get("llm_analysis") else "skipped (rules blocked)")
-    print("  escalated :", report.decision.judge_escalated)
+def print_security_report(report) -> None:
+    """Print the full SecurityReport as pretty JSON."""
+    print(json.dumps(report.model_dump(), indent=2, default=str))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run the defense pipeline and print the final decision.",
+        description=(
+            "Run the defense pipeline and print the full security report."
+        ),
     )
     parser.add_argument(
         "input",
         nargs="?",
         default=None,
         help="Plain text, or a path to an image/PDF file.",
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Print the detailed security report.",
     )
     parser.add_argument(
         "--chat",
@@ -136,9 +129,10 @@ def main() -> None:
 
         print(f"DECISION: {result.decision}")
         print(f"ANSWER  : {result.response}")
+        print()
 
-        if args.verbose and result.security_report:
-            print_report(result.security_report)
+        if result.security_report:
+            print_security_report(result.security_report)
 
         return
 
@@ -164,10 +158,7 @@ def main() -> None:
         extraction=extraction,
     )
 
-    print(f"DECISION: {report.decision.action}")
-
-    if args.verbose:
-        print_report(report)
+    print_security_report(report)
 
 
 if __name__ == "__main__":
