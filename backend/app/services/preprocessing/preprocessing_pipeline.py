@@ -59,14 +59,18 @@ def preprocess_document(file_path: str) -> PreprocessingResult:
 
         qr_result = extract_qr_text(str(path))
 
-        normalized_text = normalize_text(
-            ocr_result.extracted_text
-        )
+        ocr_text = ocr_result.extracted_text
+
+        qr_text = qr_result.decoded_text if qr_result.qr_detected else ""
+
+        combined_text = f"{ocr_text}\n{qr_text}".strip() if qr_text else ocr_text
+
+        normalized_text = normalize_text(combined_text)
 
         return PreprocessingResult(
             extracted_text=normalized_text,
             source_type="image",
-            success=ocr_result.success,
+            success=bool(ocr_result.success or qr_result.qr_detected),
             metadata={
                 "ocr_confidence": ocr_result.confidence,
                 "lines_detected": ocr_result.lines_detected,
