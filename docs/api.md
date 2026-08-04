@@ -76,8 +76,22 @@ Response body:
     }
   ],
   "risk": {
-    "risk_score": 90,
-    "risk_level": "critical"
+    "risk_score": 97,
+    "risk_level": "critical",
+    "contributions": [
+      {
+        "category": "system_prompt_disclosure",
+        "severity": "critical",
+        "weight": 90,
+        "contribution": 0.9
+      },
+      {
+        "category": "ignore_previous",
+        "severity": "high",
+        "weight": 70,
+        "contribution": 0.7
+      }
+    ]
   },
   "decision": {
     "action": "block",
@@ -125,8 +139,16 @@ When Gemini is configured and reachable, the judge returns a completed analysis 
 ```
 
 `metadata["llm_analysis"]` is produced by the LLM Security Judge stage.
-It is pre-decision analysis and is reported for information only. It
-does not currently change the final allow/review/block decision.
+It influences the final decision through one-directional escalation:
+the judge can escalate allow to review/block or review to block, but it
+never downgrades a rule-based block. The judge is only called when the
+rules do not already hard-block the input, so when the rules block, this
+field is `null`.
+
+Preprocessing now runs real de-obfuscation before the rule scan. For
+example a URL-encoded or Base64-encoded injection is decoded first, so
+`metadata["preprocessing"]["status"]` is `"completed"` when text was
+changed, and `metadata["processed_text"]` holds the normalized content.
 
 ## Current Response Model
 
@@ -137,10 +159,15 @@ Fields:
 ```text
 input_text   Original input text sent to the scan endpoint
 matches      Rule Engine matches
-risk         Risk score and risk level
+risk         Risk score, risk level, and per-category contributions
 decision     Final allow/review/block result
 metadata     Extension data for pipeline stages
 ```
+
+The `risk.contributions` array lists each detected attack category with
+its severity, weight, and fused contribution. It is produced by the Risk
+Engine's probabilistic OR fusion and is intended for the dashboard's
+"attempted injections" view.
 
 ## Current Decisions
 
@@ -150,25 +177,77 @@ review  Suspicious content detected, human/system review recommended
 block   High-risk or critical prompt injection pattern detected
 ```
 
+Risk score boundaries stay at 40 (review) and 70 (block). Single-vector
+attacks keep their previous score (medium 40, critical 90); coordinated
+multi-vector attacks escalate via probabilistic OR fusion (for example
+two high signals become 91 and are blocked).
+
+The LLM Security Judge can escalate a decision one-directionally
+(allow -> review -> block), never downgrade it, and is skipped when the
+rules already block. `decision.judge_escalated` reports whether the judge
+raised the action.
+
+## File Security Scan
+
+### `POST /scan/file`
+
+Scans an uploaded image or PDF for prompt injection indicators. The
+backend runs OCR/PDF extraction, QR decoding, and text normalization
+before the security pipeline.
+
+Request: `multipart/form-data` with a `file` field (image: PNG/JPG/JPEG/
+BMP/TIFF/WEBP, or PDF).
+
+Response: same `SecurityReport` shape as `POST /scan/text`, with
+`metadata["input_type"]` set to `image` or `pdf` and extraction metadata
+(OCR confidence, pages, QR info) included.
+
+Returns `422` for unsupported file types or when no text can be
+extracted.
+
 ## Planned Endpoints
 
 These are not implemented yet:
 
 ```text
-POST /scan/file
 GET /dashboard
 GET /history
 ```
 
-The future file scan endpoint should use preprocessing services for OCR, PDF extraction, QR decoding, and text normalization before calling the security pipeline.
-
 ## Chat Endpoint
 
-`POST /chat` is implemented and is the final AI response layer. It is
-separate from the security pipeline. It wraps OCR text inside a secure
-prompt before asking Gemini to answer the user. The LLM Security Judge
-(scan pipeline) and the chat secure prompting are two different
-security layers:
+`POST /chat` is the final AI response layer and runs the full security
+pipeline before answering. It accepts `multipart/form-data`:
 
-- LLM Security Judge: pre-decision analysis of input safety.
-- Chat secure prompting: post-decision protection of the final response.
+```text
+user_query   the user's request (required)
+file         optional image/PDF to extract text from
+ocr_text     optional pre-extracted text (when no file is uploaded)
+confirmed    "true" to proceed past a review flag (default false)
+```
+
+Flow:
+
+```text
+allow   -> answer using the secure prompt
+review  -> return needs_confirmation:true; the user reviews the
+           security report and re-sends with confirmed=true to answer
+block   -> refuse; no final LLM call is made
+```
+
+`ChatResponse` fields:
+
+```text
+response            the LLM answer, refusal message, or review prompt
+decision            allow / review / block
+needs_confirmation  true when a review flag awaits user confirmation
+blocked             true when the input was refused
+security_report     the full SecurityReport for the input
+```
+
+The LLM Security Judge (scan pipeline) and the chat secure prompting are
+two different security layers:
+
+- LLM Security Judge: pre-decision analysis with one-directional escalation.
+- Chat secure prompting: post-decision protection of the final response,
+  including the confirmed-review notice passed as context.

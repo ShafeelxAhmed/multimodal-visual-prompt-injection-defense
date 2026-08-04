@@ -35,7 +35,7 @@ SecurityReport
 
 ## Security Layers
 
-There are two separate AI security layers. They are not the same component:
+There are two AI security layers. They are not the same component:
 
 1. **LLM Security Judge** (pre-decision analysis)
 
@@ -43,36 +43,42 @@ There are two separate AI security layers. They are not the same component:
 
    A security classifier that asks Gemini whether the processed text is
    malicious before the final decision is made. Its result is reported in
-   `SecurityReport.metadata["llm_analysis"]`. The LLM judge result does
-   not currently change the final allow/review/block decision, which is
-   still driven by the Rule Engine and Risk Engine.
+   `SecurityReport.metadata["llm_analysis"]` and influences the final
+   decision through one-directional escalation
+   (`apply_llm_escalation` in `decision_engine.py`): the judge can escalate
+   allow to review/block or review to block, but it can never downgrade a
+   rule-based block. The judge is skipped entirely when the rules already
+   hard-block the input.
 
 2. **Chat secure prompting** (post-decision final-response protection)
 
    Location: `backend/app/api/chat.py`, `backend/app/services/secure_llm_service.py`
 
-   A final AI response layer that wraps OCR text safely before asking
-   Gemini to answer the user. It protects the final response, it does
-   not scan or judge inputs.
+   A final AI response layer that runs the full security pipeline first and
+   then gates the final Gemini answer: allowed inputs are answered, review
+   inputs ask the user to confirm before answering, and blocked inputs are
+   refused without making any LLM call. The security context (decision,
+   risk level, confirmed-review notice) is injected into the prompt so the
+   final model knows how the input was classified.
 
-These are separate layers and should stay independent.
+These are separate layers but both are wired into the unified pipeline.
 
 ## Current Text Scan Flow
 
 ```text
-POST /scan/text
+POST /scan/text  |  POST /scan/file (multipart image/PDF)
   |
   v
-scan_routes.py
+scan_routes.py -> chat.py uses the same pipeline via ChatService
   |
   v
-security_pipeline.py
+security_pipeline.py (analyze_security)
   |
   v
-text_extractor.py
+text_extractor.py (text) | preprocessing_pipeline.py (OCR/PDF/QR)
   |
   v
-text_preprocessor.py
+text_preprocessor.py (normalize_text: de-obfuscation)
   |
   v
 rule_engine.py
@@ -81,10 +87,10 @@ rule_engine.py
 risk_engine.py
   |
   v
-llm_analyzer.py (LLM Security Judge)
+llm_analyzer.py (LLM Security Judge, only when not already blocked)
   |
   v
-decision_engine.py
+decision_engine.py (make_decision + apply_llm_escalation)
   |
   v
 SecurityReport
@@ -102,19 +108,16 @@ backend/app/api/
 
 Responsible for exposing FastAPI routes.
 
-Current route module:
+Current route modules:
 
 ```text
-scan_routes.py
+scan_routes.py   POST /scan/text, POST /scan/file
+chat.py          POST /chat (multipart, gated by the security pipeline)
 ```
 
-Current endpoint:
-
-```text
-POST /scan/text
-```
-
-The API layer should stay thin. It should validate requests, call the pipeline, and return the response.
+The API layer stays thin. It validates requests, handles file uploads
+(via the shared upload service), calls the pipeline, and returns the
+response.
 
 ### Schema Layer
 
@@ -206,6 +209,8 @@ The Security Pipeline is the orchestrator that coordinates all stages and return
 
 The Rule Engine, Risk Engine, and Decision Engine should remain independent. They should not import OCR, PDF, QR, Gemini, FastAPI routes, or database logic.
 
+The Risk Engine fuses rule matches into a single risk score using a probabilistic OR across attack categories and returns a per-category `contributions` breakdown. See the Decision Levels section.
+
 ## Rule System
 
 Rules live in:
@@ -252,31 +257,82 @@ high      70
 critical  90
 ```
 
+### Risk Scoring
+
+The Risk Engine fuses the severity of every detected attack category
+using a probabilistic OR formula instead of taking the maximum alone.
+
+Per distinct attack category (rule_id), the highest severity weight is
+kept (multiple matches in the same category count once). Then:
+
+```text
+p_c      = severity_weight / 100
+p_fused  = 1 - product(1 - p_c)
+risk_score = round(p_fused * 100)
+```
+
+This preserves single-vector scores (one medium = 40, one critical =
+90) while escalating coordinated multi-vector attacks:
+
+```text
+2 mediums               64
+high + medium           82
+2 highs                 91  (critical)
+high + critical         97
+3 lows                  49  (medium)
+```
+
+The per-category contributions are reported in
+`SecurityReport.risk.contributions`, which the dashboard uses to show
+the detected attack vectors behind a score.
+
 The Decision Engine currently depends only on the Rule Engine and Risk
 Engine. The LLM Security Judge result is advisory: it is reported in
 `SecurityReport.metadata["llm_analysis"]` but does not change the final
 allow/review/block decision.
 
-## Future Integration Plan
+## Integrated Endpoint Flow
 
-The current `/scan/text` endpoint accepts direct text.
-
-Future file scanning should follow this flow:
+All endpoints share the unified security pipeline. The scan endpoints
+return a `SecurityReport`; the chat endpoint runs the same pipeline and
+then gates the final LLM answer:
 
 ```text
-Uploaded image/PDF/file
-  |
-  v
-services/preprocessing/preprocessing_pipeline.py
-  |
-  v
-extracted_text
-  |
-  v
-security/security_pipeline.py
-  |
-  v
-SecurityReport
+POST /scan/text   (JSON body)      -> SecurityReport
+POST /scan/file   (multipart)      -> SecurityReport
+POST /chat        (multipart)      -> ChatResponse (allow/review/block gating)
 ```
 
-The future `/scan/file` endpoint should not put OCR or PDF logic directly inside the route. It should call preprocessing services, then pass extracted text into the security pipeline.
+`/scan/file` and `/chat` accept images and PDFs. Uploaded files are
+saved temporarily, classified by `file_detector.py`, and run through the
+preprocessing pipeline (OCR, PDF extraction, QR, text normalization) via
+the shared `upload_service.py`. The heavy extraction libraries are
+imported lazily inside the endpoint so the rest of the app starts
+without them.
+
+The chat gating contract is:
+
+```text
+allow   -> answer the user with the secure prompt
+review  -> return needs_confirmation; frontend asks the user
+           to confirm, then re-sends with confirmed=true
+block   -> refuse; no final LLM call is made
+```
+
+## Evaluation and Ablation
+
+The defense is measured with a labeled text dataset so the paper can
+report detection numbers. See `scripts/build_seed_dataset.py` and
+`scripts/run_ablation.py` (documented in docs/milestones.md).
+
+Configurations compared:
+
+```text
+A   rules only
+B   rules + preprocessing
+C   rules + preprocessing + LLM judge (one-directional escalation)
+```
+
+Per-kind recall shows which layer adds value: rules catch canonical
+patterns, preprocessing unlocks encoded/obfuscated text, and the LLM
+judge catches novel injections that match no rule.

@@ -11,14 +11,23 @@ class RuleMatch(BaseModel):
     matched_pattern: str
 
 
+class RiskContribution(BaseModel):
+    category: str
+    severity: str
+    weight: int
+    contribution: float
+
+
 class RiskReport(BaseModel):
     risk_score: int = Field(ge=0, le=100)
     risk_level: str
+    contributions: list[RiskContribution] = Field(default_factory=list)
 
 
 class DecisionReport(BaseModel):
     action: str
     reason: str
+    judge_escalated: bool = False
 
 
 class SecurityReport(BaseModel):

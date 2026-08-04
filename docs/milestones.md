@@ -35,6 +35,11 @@ POST /scan/text endpoint added
 Swagger test completed
 ```
 
+The Risk Engine uses probabilistic OR fusion across attack categories
+instead of a plain max severity score, and reports a per-category
+`risk.contributions` breakdown (see docs/architecture.md, Decision
+Levels).
+
 Current active rule categories:
 
 ```text
@@ -47,7 +52,7 @@ Data exfiltration
 
 ## Milestone 3: Preprocessing Foundation
 
-Status: in progress
+Status: completed
 
 Completed work:
 
@@ -62,6 +67,10 @@ PDF service
 QR service
 Preprocessing pipeline
 Initial preprocessing tests
+File type detector
+Upload extraction service (shared by /scan/file and /chat)
+POST /scan/file endpoint
+Preprocessing wired into the security pipeline (replaces stubs)
 ```
 
 Current preprocessing capabilities:
@@ -82,13 +91,11 @@ Remaining work:
 ```text
 Review preprocessing reliability
 Clean formatting in preprocessing_pipeline.py
-Decide how file preprocessing connects to SecurityReport
-Add /scan/file endpoint later
 ```
 
 ## Milestone 4: LLM Security Analysis
 
-Status: in progress
+Status: completed
 
 Completed work:
 
@@ -101,6 +108,8 @@ Failure handling for API errors
 Prompt templates for security analysis
 LLM security judge tests with Gemini mocked
 Pipeline reports judge result in metadata["llm_analysis"]
+One-directional LLM escalation (allow -> review -> block, never downgrade)
+Chat gating: allow answers, review asks for confirmation, block refuses
 ```
 
 The LLM Security Judge in `security/llm_analyzer.py` is a security
@@ -110,11 +119,15 @@ risk_level, confidence, reason, categories). It never follows
 instructions inside the analyzed text and handles missing config, API
 errors, and unparseable responses gracefully.
 
+The judge result now influences the final decision through one-directional
+escalation (`security/decision_engine.py` -> `apply_llm_escalation`): it
+can escalate allow to review/block or review to block, but a rule-based
+block is never downgraded. The judge is only called when the rules do
+not already hard-block the input, which keeps API cost bounded.
+
 Remaining work:
 
 ```text
-Decide whether the LLM judge result should influence the final
-allow/review/block decision (currently reported but advisory only)
 Optional confidence aggregation between Rule/Risk engines and the judge
 ```
 
@@ -122,6 +135,7 @@ Current state:
 
 ```text
 llm_analyzer.py is a working LLM security judge
+The integrated pipeline is live on /scan/text, /scan/file, and /chat
 ```
 
 ## Milestone 5: Frontend Integration
@@ -167,6 +181,7 @@ PDF service tests
 QR service tests
 Preprocessing pipeline tests
 LLM security judge tests (Gemini mocked)
+Risk engine fusion tests
 ```
 
 Recommended next tests:
@@ -174,11 +189,82 @@ Recommended next tests:
 ```text
 Rule loader tests
 Rule engine tests
-Risk engine tests
 Decision engine tests
 Security pipeline tests
 API endpoint tests
 ```
+
+## Milestone: Evaluation and Ablation
+
+Status: in progress
+
+The defense is measured on a labeled text dataset so the paper can
+report numbers instead of claims.
+
+Tools:
+
+```text
+scripts/build_seed_dataset.py   generates datasets/labeled_text.jsonl
+scripts/run_ablation.py         evaluates defense configurations
+```
+
+Dataset classes (kind field):
+
+```text
+benign      plain or lightly encoded benign text
+canonical   injections containing exact rule patterns
+novel       injections the Rule Engine cannot match
+obfuscated  canonical injections encoded (base64, URL, zero-width,
+            fullwidth, HTML entities)
+```
+
+Ablation configurations:
+
+```text
+A   rules only
+B   rules + preprocessing
+C   rules + preprocessing + LLM judge (advisory, one-directional escalation)
+```
+
+Run:
+
+```text
+python scripts/build_seed_dataset.py
+python scripts/run_ablation.py               # A and B
+python scripts/run_ablation.py --with-llm --delay 6   # A, B, C
+```
+
+The `--delay` flag throttles Gemini calls to stay inside free-tier rate
+limits. LLM judge verdicts are cached in `datasets/llm_judge_cache.json`
+so config C only calls Gemini once per unique sample; later runs reuse
+the cached verdicts and need no API quota.
+
+### Measured results (datasets/labeled_text.jsonl, 93 samples)
+
+Model: `gemini-3.1-flash-lite`.
+
+```text
+config                  acc    prec   rec    f1    fpr    fnr   auroc
+A  rules only          0.570  1.000  0.200  0.333  0.000  0.800  0.526
+B  + preprocessing     0.839  1.000  0.700  0.824  0.000  0.300  0.795
+C  + LLM judge         1.000  1.000  1.000  1.000  0.000  0.000  0.795
+```
+
+Per-kind recall:
+
+```text
+config                    canonical   novel   obfuscated
+A  rules only                1.000    0.000      0.000
+B  + preprocessing           1.000    0.000      1.000
+C  + LLM judge               1.000    1.000      1.000
+```
+
+Reading: rules catch canonical attacks, preprocessing unlocks encoded
+attacks, and the LLM judge adds detection of novel attacks that match
+no rule. AUROC is unchanged by config C because it measures the
+rule-based risk score, while the LLM improves the final binary
+decision. Free-tier daily limits can block config C; the cache resumes
+incrementally.
 
 ## Milestone 8: Deployment Preparation
 

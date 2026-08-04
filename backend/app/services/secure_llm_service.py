@@ -13,9 +13,13 @@ class SecureLLMService:
         self,
         user_query: str,
         ocr_text: str,
+        risk_context: dict | None = None,
     ) -> str:
         """
         Generate a secure response by wrapping OCR text inside a protected prompt.
+
+        risk_context carries the security decision so the final LLM
+        understands how the input was classified.
         """
 
         logger.info("Building secure prompt.")
@@ -23,6 +27,7 @@ class SecureLLMService:
         secure_prompt = build_secure_prompt(
             user_query=user_query,
             ocr_text=ocr_text,
+            risk_context=risk_context,
         )
 
         logger.info("Secure prompt created successfully.")

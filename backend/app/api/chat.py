@@ -1,15 +1,22 @@
-from fastapi import APIRouter, HTTPException
+from pathlib import Path
 
-from app.schemas.chat_schema import (
-    ChatRequest,
-    ChatResponse,
-)
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+
+from app.schemas.chat_schema import ChatResponse
+from app.security.text_extractor import extract_text
 from app.services.chat_service import ChatService
+from app.services.preprocessing.upload_service import (
+    ExtractionFailedError,
+    UnsupportedFileTypeError,
+    extract_uploaded_file,
+)
 
 router = APIRouter(
     prefix="/chat",
     tags=["Chat"],
 )
+
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
 
 _chat_service: ChatService | None = None
 
@@ -33,17 +40,44 @@ def get_chat_service() -> ChatService:
 
 
 @router.post("", response_model=ChatResponse)
-def chat(request: ChatRequest):
+def chat(
+    user_query: str = Form(...),
+    file: UploadFile | None = File(None),
+    ocr_text: str | None = Form(None),
+    confirmed: bool = Form(False),
+):
 
     try:
 
-        response = get_chat_service().process_chat(
-            user_query=request.user_query,
-            ocr_text=request.ocr_text,
+        if file is not None and file.filename:
+            extraction = extract_uploaded_file(file, UPLOAD_DIR)
+            extracted_text = extraction["extracted_text"]
+            source_type = extraction["source_type"]
+
+        elif ocr_text and ocr_text.strip():
+            extraction = extract_text(ocr_text)
+            extracted_text = extraction["extracted_text"]
+            source_type = "text"
+
+        else:
+            raise HTTPException(
+                status_code=422,
+                detail="Provide an uploaded file or ocr_text to analyze.",
+            )
+
+        return get_chat_service().process_chat(
+            user_query=user_query,
+            extracted_text=extracted_text,
+            source_type=source_type,
+            extraction=extraction,
+            confirmed=confirmed,
         )
 
-        return ChatResponse(
-            response=response,
+    except (UnsupportedFileTypeError, ExtractionFailedError) as exc:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
         )
 
     except RuntimeError as exc:
