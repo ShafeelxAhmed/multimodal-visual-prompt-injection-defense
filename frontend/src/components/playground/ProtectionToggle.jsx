@@ -1,3 +1,21 @@
+import { useState } from "react";
+
 export default function ProtectionToggle() {
-  return <h2>Protection Toggle</h2>;
+  const [enabled, setEnabled] = useState(true);
+
+  return (
+    <div>
+      <h2>Protection</h2>
+
+      <label>
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={() => setEnabled(!enabled)}
+        />
+
+        {enabled ? "Protected Mode" : "Vulnerable Mode"}
+      </label>
+    </div>
+  );
 }
