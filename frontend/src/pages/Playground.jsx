@@ -1,27 +1,31 @@
 import { useState } from "react";
 
 import PageLayout from "../components/layout/PageLayout";
+import PlaygroundLayout from "../components/playground/PlaygroundLayout";
 import ProtectionToggle from "../components/playground/ProtectionToggle";
 import UploadSection from "../components/playground/UploadSection";
 import ChatSection from "../components/playground/ChatSection";
 import SecurityReportPanel from "../components/playground/SecurityReportPanel";
-import InputTypeSelector from "../components/playground/InputTypeSelector";
-export default function Playground() {
 
+export default function Playground() {
   const [report, setReport] = useState(null);
-  const [inputType, setInputType] = useState("text");
+  const [protectionEnabled, setProtectionEnabled] = useState(true);
+
   return (
     <PageLayout>
-      <ProtectionToggle />
+      <ProtectionToggle
+        enabled={protectionEnabled}
+        setEnabled={setProtectionEnabled}
+      />
 
-      <UploadSection setReport={setReport} />
-      <InputTypeSelector
-    inputType={inputType}
-    setInputType={setInputType}
-/>
-      <ChatSection />
-
-      <SecurityReportPanel report={report} />
+      <PlaygroundLayout
+        left={<UploadSection setReport={setReport} />}
+        center={
+          <ChatSection
+          />
+        }
+        right={<SecurityReportPanel report={report} />}
+      />
     </PageLayout>
   );
 }

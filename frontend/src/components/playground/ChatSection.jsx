@@ -31,6 +31,7 @@ export default function ChatSection() {
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         placeholder="Ask the AI..."
+        disabled={loading}
       />
 
       <br />

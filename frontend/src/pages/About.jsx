@@ -7,11 +7,11 @@ export default function About() {
     <PageLayout>
       <Section>
         <Container>
-          <h1>About Promptectify</h1>
+          <h1>About DeepSight</h1>
 
           <h2>Project Overview</h2>
           <p>
-            Promptectify is a multimodal visual prompt injection defense system
+            DeepSight is a multimodal visual prompt injection defense system
             that detects and prevents malicious instructions hidden inside text,
             images, and documents before they reach an AI model.
           </p>

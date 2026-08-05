@@ -6,7 +6,7 @@ export default function Hero() {
   return (
     <Section>
       <Container>
-        <h1>Promptectify</h1>
+        <h1>DeepSight</h1>
         <p>Multimodal Visual Prompt Injection Defense</p>
         <Button>Get Started</Button>
         <Button>Learn More</Button>

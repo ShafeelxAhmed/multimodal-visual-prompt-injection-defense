@@ -1,8 +1,7 @@
-import { useState } from "react";
-
-export default function ProtectionToggle() {
-  const [enabled, setEnabled] = useState(true);
-
+export default function ProtectionToggle({
+  enabled,
+  setEnabled,
+}) {
   return (
     <div>
       <h2>Protection</h2>

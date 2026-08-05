@@ -5,7 +5,7 @@ export default function Features() {
   return (
     <Section>
       <Container>
-        <h2>Why Promptectify?</h2>
+        <h2>Why DeepSight?</h2>
 
         <ul>
           <li>OCR & Document Processing</li>
