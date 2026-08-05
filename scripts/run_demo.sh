@@ -21,6 +21,12 @@ PY="$ROOT/backend/.venv/bin/python"
 BASE="http://127.0.0.1:8000"
 STARTED=0
 
+# --- ensure the dashboard schema exists (idempotent) -------------------------
+echo "Ensuring database schema is up to date (alembic upgrade head)..."
+(
+  cd "$ROOT/backend" && "$PY" -m alembic upgrade head
+)
+
 # --- start the server if it is not already running -------------------------
 if ! curl -s "$BASE/health" >/dev/null 2>&1; then
   echo "Starting uvicorn on $BASE ..."
