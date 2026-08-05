@@ -199,6 +199,31 @@ qr_service.py
 
 Current preprocessing capabilities include Unicode normalization, Base64 decoding, URL decoding, HTML entity decoding, zero-width character removal, OCR extraction, PDF extraction, and QR text extraction.
 
+### Persistence Layer
+
+Location:
+
+```text
+backend/app/database/     SQLAlchemy engine, session, Alembic config
+backend/app/models/       SQLAlchemy ORM models
+backend/app/services/audit_service.py
+```
+
+Responsible for recording security events and serving the dashboard.
+
+Every scan (`/scan/text`, `/scan/file`) and every chat (`/chat`,
+including blocked ones) is written to the `security_events` table via
+`AuditService` in a FastAPI `BackgroundTasks` hook, so the response is
+never blocked by DB writes. External agents (e.g. the resume-scanner
+agent) push their results through `POST /events`, tagged `agent=2`.
+
+Each event carries an `agent` dimension so the dashboard can show
+per-agent or combined ("All") stats. Our own scans/chats are `agent=1`.
+See docs/dashboard.md for the full data model and API contract.
+
+Schema is managed with Alembic migrations (SQLite locally,
+`DATABASE_URL` swaps to PostgreSQL for deployment).
+
 ## Boundary Rules
 
 Preprocessing services are responsible only for extracting and normalizing text from files.
@@ -298,9 +323,13 @@ return a `SecurityReport`; the chat endpoint runs the same pipeline and
 then gates the final LLM answer:
 
 ```text
-POST /scan/text   (JSON body)      -> SecurityReport
-POST /scan/file   (multipart)      -> SecurityReport
-POST /chat        (multipart)      -> ChatResponse (allow/review/block gating)
+POST /scan/text     (JSON body)      -> SecurityReport
+POST /scan/file     (multipart)      -> SecurityReport
+POST /chat          (multipart)      -> ChatResponse (allow/review/block gating)
+GET  /dashboard/summary    -> widget aggregates (agent filter)
+GET  /dashboard/history    -> paged event list (filters)
+GET  /dashboard/events/{id}-> full stored record + report
+POST /events               -> ingest for external agents (agent=2)
 ```
 
 `/scan/file` and `/chat` accept images and PDFs. Uploaded files are
@@ -309,6 +338,9 @@ preprocessing pipeline (OCR, PDF extraction, QR, text normalization) via
 the shared `upload_service.py`. The heavy extraction libraries are
 imported lazily inside the endpoint so the rest of the app starts
 without them.
+
+Scans and chats are recorded to the database in the background by the
+`AuditService`; the dashboard reads those records back.
 
 The chat gating contract is:
 

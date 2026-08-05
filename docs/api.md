@@ -205,14 +205,91 @@ Response: same `SecurityReport` shape as `POST /scan/text`, with
 Returns `422` for unsupported file types or when no text can be
 extracted.
 
-## Planned Endpoints
+## Dashboard
 
-These are not implemented yet:
+The dashboard records every scan and chat as a `SecurityEvent` and
+exposes read-only analytics endpoints. Full contract (fields, agent
+filter, widget mapping, frontend notes) is in docs/dashboard.md.
+
+### `GET /dashboard/summary`
+
+Returns all dashboard widget data in one call.
+
+Query params:
 
 ```text
-GET /dashboard
-GET /history
+agent    optional. all | 1 | 2. Omitted/`all` = all agents combined.
+days     optional. days for the scans-over-time widget. Default 7.
 ```
+
+Key fields:
+
+```text
+totals                  total events/scans/chats/blocked/reviewed/allowed
+decision_rates          allow/review/block rates (0.0 - 1.0)
+attack_categories       [{category, count}] rule ids that fired, desc
+detection_method        catched_by_rules vs detected_by_llm_escalation
+judge_stats             completed / error / skipped / escalated
+activity_over_time      [{date, scans, chats, blocked}] last N days
+recent                  latest 10 events for the activity feed
+```
+
+### `GET /dashboard/history`
+
+Paged, filterable event list.
+
+Query params:
+
+```text
+agent       optional. all | 1 | 2
+decision    optional. allow | review | block
+event_type  optional. scan_text | scan_file | chat | agent_scan
+limit       optional. default 20, max 100
+offset      optional. default 0
+```
+
+Response:
+
+```text
+items  newest-first events (same shape as summary.recent items)
+total  count after filters (for pagination)
+limit  requested limit
+offset requested offset
+```
+
+### `GET /dashboard/events/{event_id}`
+
+Full stored record for one event, including `full_report` (the complete
+`SecurityReport` at the time of the scan). Returns `404` when not found.
+
+### `POST /events`
+
+Ingest endpoint for external agents (e.g. the resume-scanner agent,
+`agent=2`) to record an event into the shared dashboard. Our own
+scan/chat endpoints already log their events to the same store, so the
+frontend never calls this.
+
+Request body:
+
+```json
+{
+  "agent": "2",
+  "source_name": "resume_2026.pdf",
+  "input_type": "pdf",
+  "input_text": "text the agent analyzed",
+  "decision": "block",
+  "risk_score": 85,
+  "risk_level": "high",
+  "attack_categories": ["data_exfiltration"],
+  "judge_escalated": false,
+  "qr_detected": null
+}
+```
+
+Only `agent`, `decision`, and `input_text` are required. Returns `201`
+with `{"id": 42}`.
+
+The stored event id can be used with `GET /dashboard/events/{id}`.
 
 ## Chat Endpoint
 
