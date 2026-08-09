@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, HTTPException, UploadFile
 
 from app.agents.resume_agent import ResumeAgent
+from app.services.audit_service import record_security_event
 from app.services.preprocessing.upload_service import (
     ExtractionFailedError,
     UnsupportedFileTypeError,
@@ -17,8 +18,11 @@ router = APIRouter(
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
 
 
-@router.post("/analyze")
-def analyze_resume(file: UploadFile = File(...)):
+def _analyze(
+    background_tasks: BackgroundTasks,
+    file: UploadFile,
+    secure: bool,
+):
     try:
         extraction = extract_uploaded_file(file, UPLOAD_DIR)
 
@@ -38,4 +42,34 @@ def analyze_resume(file: UploadFile = File(...)):
 
     agent = ResumeAgent()
 
-    return agent.analyze_resume(extracted_text)
+    report, security_report = agent.analyze_resume_with_report(
+        extracted_text,
+        secure=secure,
+    )
+
+    if background_tasks is not None:
+        background_tasks.add_task(
+            record_security_event,
+            security_report,
+            event_type="agent_scan",
+            agent="2",
+            source_name=file.filename,
+        )
+
+    return report
+
+
+@router.post("/analyze")
+def analyze_resume(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+):
+    return _analyze(background_tasks, file, secure=True)
+
+
+@router.post("/analyze/insecure")
+def analyze_resume_insecure(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+):
+    return _analyze(background_tasks, file, secure=False)

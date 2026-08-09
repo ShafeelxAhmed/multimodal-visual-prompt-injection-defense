@@ -35,7 +35,7 @@ Every security event is stored as a `SecurityEvent`:
 id                unique id
 created_at        ISO 8601 timestamp, e.g. 2026-08-05T14:03:22.123456
 agent             "1" (ours) or "2" (resume scanner)
-event_type        scan_text | scan_file | chat | agent_scan
+event_type        scan_text | scan_file | chat | chat_insecure | agent_scan
 source_name       "text" or the uploaded file name
 input_type        text | image | pdf
 input_preview     first ~300 chars of the analyzed text
@@ -52,6 +52,20 @@ qr_detected       true/false for image scans, else null
 ```
 
 A blocked chat is recorded too (that is the interesting data).
+
+### Protection toggle events
+
+The chat layer has secure and insecure routes (see docs/api.md). The
+insecure route records its events with `event_type="chat_insecure"` and a
+minimal report (`decision="allow"`, `risk_level="safe"`,
+`metadata.insecure=true`), so the dashboard can show "protection OFF"
+activity as separate chat events without polluting the attack metrics.
+
+Resume scans are recorded by the backend itself now (not just via
+`POST /events`): every `/resume/analyze` and `/resume/analyze/insecure`
+writes an `event_type="agent_scan"` row tagged `agent="2"`. Insecure
+resume scans carry `metadata.insecure=true` and always record
+`decision="allow"`.
 
 ## Endpoints
 
@@ -149,7 +163,7 @@ Query params:
 ```text
 agent          optional. all | 1 | 2.
 decision       optional. allow | review | block.
-event_type     optional. scan_text | scan_file | chat | agent_scan.
+event_type     optional. scan_text | scan_file | chat | chat_insecure | agent_scan.
 limit          optional. page size. Default 20, max 100.
 offset         optional. Default 0.
 ```
