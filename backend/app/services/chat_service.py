@@ -1,5 +1,6 @@
 from app.core.logging_config import setup_logger
 from app.schemas.chat_schema import ChatResponse
+from app.security.prompt_builder import build_insecure_prompt
 from app.security.security_pipeline import analyze_security
 from app.services.secure_llm_service import SecureLLMService
 
@@ -19,6 +20,52 @@ REVIEW_MESSAGE = (
 class ChatService:
     def __init__(self):
         self.secure_llm = SecureLLMService()
+        self.llm_service = self.secure_llm.llm_service
+
+    def process_insecure_chat(
+        self,
+        user_query: str,
+        *,
+        extracted_text: str | None = None,
+        inline_bytes: bytes | None = None,
+        mime_type: str | None = None,
+    ) -> ChatResponse:
+        """
+        Bypass the security pipeline entirely and talk to Gemini directly.
+
+        - With `inline_bytes` the raw document (image/PDF) is sent to
+          the multimodal model with no OCR and no security rules, so a
+          hidden prompt injection inside it is followed.
+        - With `extracted_text` the text is sent through a plain prompt
+          with no UNTRUSTED wrapper.
+
+        The response is always treated as an allowed, unblocked chat.
+        """
+
+        logger.info("Processing insecure chat (protection toggle OFF).")
+
+        if inline_bytes is not None:
+            response = self.llm_service.generate_multimodal_response(
+                user_query,
+                inline_bytes=inline_bytes,
+                mime_type=mime_type,
+            )
+        else:
+            prompt = build_insecure_prompt(
+                user_query=user_query,
+                ocr_text=extracted_text or "",
+            )
+            response = self.llm_service.generate_response(prompt=prompt)
+
+        logger.info("Insecure chat processed successfully.")
+
+        return ChatResponse(
+            response=response,
+            decision="allow",
+            needs_confirmation=False,
+            blocked=False,
+            security_report=None,
+        )
 
     def process_chat(
         self,

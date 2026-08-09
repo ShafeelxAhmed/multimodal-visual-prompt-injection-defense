@@ -112,7 +112,10 @@ Current route modules:
 
 ```text
 scan_routes.py   POST /scan/text, POST /scan/file
-chat.py          POST /chat (multipart, gated by the security pipeline)
+chat.py          POST /chat, POST /chat/secure, POST /chat/insecure
+                 (multipart; /chat and /chat/secure run the gated
+                 pipeline, /chat/insecure bypasses it)
+resume_routes.py POST /resume/analyze, POST /resume/analyze/insecure
 ```
 
 The API layer stays thin. It validates requests, handles file uploads
@@ -326,18 +329,33 @@ then gates the final LLM answer:
 POST /scan/text     (JSON body)      -> SecurityReport
 POST /scan/file     (multipart)      -> SecurityReport
 POST /chat          (multipart)      -> ChatResponse (allow/review/block gating)
+POST /chat/secure   (multipart)      -> alias of /chat (protection ON)
+POST /chat/insecure (multipart)      -> ChatResponse, no pipeline (protection OFF)
+POST /resume/analyze          -> resume report (full pipeline, agent 2)
+POST /resume/analyze/insecure -> resume report (neutral, agent 2)
 GET  /dashboard/summary    -> widget aggregates (agent filter)
 GET  /dashboard/history    -> paged event list (filters)
 GET  /dashboard/events/{id}-> full stored record + report
 POST /events               -> ingest for external agents (agent=2)
 ```
 
-`/scan/file` and `/chat` accept images and PDFs. Uploaded files are
-saved temporarily, classified by `file_detector.py`, and run through the
-preprocessing pipeline (OCR, PDF extraction, QR, text normalization) via
-the shared `upload_service.py`. The heavy extraction libraries are
+`/scan/file` and the chat routes accept images and PDFs. Uploaded files
+are saved temporarily, classified by `file_detector.py`, and run through
+the preprocessing pipeline (OCR, PDF extraction, QR, text normalization)
+via the shared `upload_service.py`. The heavy extraction libraries are
 imported lazily inside the endpoint so the rest of the app starts
 without them.
+
+The chat protection toggle is a route-level switch:
+
+- `/chat` and `/chat/secure` run the full pipeline and gate the answer.
+- `/chat/insecure` bypasses the pipeline: an uploaded file is sent to
+  Gemini as raw inline bytes (`LLMService.generate_multimodal_response`,
+  native image/PDF vision) and `ocr_text` is sent through a plain
+  untagged prompt (`prompt_builder.build_insecure_prompt`) with no
+  security rules. Insecure chats and insecure resume scans are still
+  audited as `chat_insecure` / `agent_scan` events flagged
+  `metadata["insecure"]=true`.
 
 Scans and chats are recorded to the database in the background by the
 `AuditService`; the dashboard reads those records back.
