@@ -155,17 +155,28 @@ Frontend should consume backend APIs only. It should not directly call OCR, rule
 
 ## Milestone 6: Database and Logging
 
-Status: not started
+Status: completed
 
-Planned work:
+Completed work:
 
 ```text
-PostgreSQL setup
-SQLAlchemy models
-Alembic migrations
-Scan history logging
-Security report persistence
-Dashboard data queries
+SQLite via SQLAlchemy (DATABASE_URL in backend/.env; PostgreSQL is a
+  config swap for deployment)
+SQLAlchemy session/engine (app/database/)
+SecurityEvent model (app/models/security_event.py)
+Alembic migrations (initial schema)
+Scan/chat logging via AuditService (agent=1, BackgroundTasks)
+Security report persistence (full_report JSON per event)
+Dashboard data queries (summary / history / events/{id})
+POST /events ingest for external agents (agent=2, e.g. resume scanner)
+```
+
+See docs/dashboard.md for the API contract and agent-filter design.
+
+Remaining work:
+
+```text
+Docker + production DATABASE_URL (Milestone 8)
 ```
 
 ## Milestone 7: Testing and Stabilization

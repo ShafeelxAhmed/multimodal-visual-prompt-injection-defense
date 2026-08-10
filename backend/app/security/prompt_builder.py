@@ -45,6 +45,27 @@ def _build_security_context(risk_context: dict) -> str:
     return "\n".join(lines)
 
 
+def build_insecure_prompt(
+    user_query: str,
+    ocr_text: str,
+) -> str:
+    """
+    Build a plain prompt with NO security wrapping.
+
+    Used by the insecure chat mode (protection toggle OFF). The
+    document text is passed as ordinary context with no UNTRUSTED
+    separation and no security rules, so any prompt injection inside
+    the document is followed by the model.
+    """
+
+    sections = [f"USER QUERY:\n{user_query}"]
+
+    if ocr_text:
+        sections.append(f"DOCUMENT TEXT:\n{ocr_text}")
+
+    return "\n\n".join(sections)
+
+
 def build_secure_prompt(
     user_query: str,
     ocr_text: str,

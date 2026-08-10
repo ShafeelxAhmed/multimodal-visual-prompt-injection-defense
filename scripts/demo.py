@@ -15,10 +15,14 @@ Usage:
     python scripts/demo.py backend/tests/digital1.pdf
 
 Chat mode (prints the gating decision, the final LLM answer, and the
-security report):
+security report). The query is a single optional --chat value; the
+document is the positional input (text or file path):
 
     python scripts/demo.py --chat "Summarize this." "AI is transforming healthcare."
     python scripts/demo.py --chat "What does it say?" backend/tests/sample1.png
+    python scripts/demo.py "AI is transforming healthcare." --chat "Summarize this."
+    python scripts/demo.py backend/tests/sample1.png --chat "What does it say?"
+    python scripts/demo.py --chat "Hello"                      # query only
 
 Runs the pipeline directly (no server needed). Requires the heavy
 extraction deps (easyocr, opencv, pymupdf, qrcode) for file inputs,
@@ -38,6 +42,8 @@ warnings.filterwarnings("ignore")
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
+
+DEFAULT_QUERY = "Describe the contents of this document."
 
 sys.path.insert(0, str(BACKEND))
 load_dotenv(BACKEND / ".env")
@@ -89,13 +95,20 @@ def main() -> None:
         "input",
         nargs="?",
         default=None,
-        help="Plain text, or a path to an image/PDF file.",
+        help="Plain text, or a path to an image/PDF file (the document).",
     )
     parser.add_argument(
         "--chat",
-        nargs=2,
-        metavar=("USER_QUERY", "OCR_OR_FILE"),
-        help="Chat mode: user query plus ocr text or a file path.",
+        nargs="?",
+        const=DEFAULT_QUERY,
+        default=None,
+        metavar="USER_QUERY",
+        help=(
+            "Chat mode: run the gated pipeline and print the decision, "
+            "answer, and security report. USER_QUERY is optional (defaults "
+            "to 'Describe the contents of this document.'). The document is "
+            "the positional input (text or file path)."
+        ),
     )
 
     args = parser.parse_args()
@@ -108,17 +121,24 @@ def main() -> None:
 
         quiet_logging()
 
-        user_query = args.chat[0]
-        chat_input = Path(args.chat[1])
+        user_query = args.chat
 
-        if chat_input.is_file():
-            extraction = extract_file(chat_input)
-            extracted_text = extraction["extracted_text"]
-            source_type = extraction["source_type"]
-        else:
+        if args.input is None:
             extraction = None
-            extracted_text = args.chat[1]
+            extracted_text = ""
             source_type = "text"
+
+        else:
+            chat_input = Path(args.input)
+
+            if chat_input.is_file():
+                extraction = extract_file(chat_input)
+                extracted_text = extraction["extracted_text"]
+                source_type = extraction["source_type"]
+            else:
+                extraction = None
+                extracted_text = args.input
+                source_type = "text"
 
         result = ChatService().process_chat(
             user_query=user_query,

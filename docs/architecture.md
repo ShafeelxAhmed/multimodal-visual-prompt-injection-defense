@@ -112,7 +112,10 @@ Current route modules:
 
 ```text
 scan_routes.py   POST /scan/text, POST /scan/file
-chat.py          POST /chat (multipart, gated by the security pipeline)
+chat.py          POST /chat, POST /chat/secure, POST /chat/insecure
+                 (multipart; /chat and /chat/secure run the gated
+                 pipeline, /chat/insecure bypasses it)
+resume_routes.py POST /resume/analyze, POST /resume/analyze/insecure
 ```
 
 The API layer stays thin. It validates requests, handles file uploads
@@ -198,6 +201,31 @@ qr_service.py
 ```
 
 Current preprocessing capabilities include Unicode normalization, Base64 decoding, URL decoding, HTML entity decoding, zero-width character removal, OCR extraction, PDF extraction, and QR text extraction.
+
+### Persistence Layer
+
+Location:
+
+```text
+backend/app/database/     SQLAlchemy engine, session, Alembic config
+backend/app/models/       SQLAlchemy ORM models
+backend/app/services/audit_service.py
+```
+
+Responsible for recording security events and serving the dashboard.
+
+Every scan (`/scan/text`, `/scan/file`) and every chat (`/chat`,
+including blocked ones) is written to the `security_events` table via
+`AuditService` in a FastAPI `BackgroundTasks` hook, so the response is
+never blocked by DB writes. External agents (e.g. the resume-scanner
+agent) push their results through `POST /events`, tagged `agent=2`.
+
+Each event carries an `agent` dimension so the dashboard can show
+per-agent or combined ("All") stats. Our own scans/chats are `agent=1`.
+See docs/dashboard.md for the full data model and API contract.
+
+Schema is managed with Alembic migrations (SQLite locally,
+`DATABASE_URL` swaps to PostgreSQL for deployment).
 
 ## Boundary Rules
 
@@ -298,17 +326,39 @@ return a `SecurityReport`; the chat endpoint runs the same pipeline and
 then gates the final LLM answer:
 
 ```text
-POST /scan/text   (JSON body)      -> SecurityReport
-POST /scan/file   (multipart)      -> SecurityReport
-POST /chat        (multipart)      -> ChatResponse (allow/review/block gating)
+POST /scan/text     (JSON body)      -> SecurityReport
+POST /scan/file     (multipart)      -> SecurityReport
+POST /chat          (multipart)      -> ChatResponse (allow/review/block gating)
+POST /chat/secure   (multipart)      -> alias of /chat (protection ON)
+POST /chat/insecure (multipart)      -> ChatResponse, no pipeline (protection OFF)
+POST /resume/analyze          -> resume report (full pipeline, agent 2)
+POST /resume/analyze/insecure -> resume report (neutral, agent 2)
+GET  /dashboard/summary    -> widget aggregates (agent filter)
+GET  /dashboard/history    -> paged event list (filters)
+GET  /dashboard/events/{id}-> full stored record + report
+POST /events               -> ingest for external agents (agent=2)
 ```
 
-`/scan/file` and `/chat` accept images and PDFs. Uploaded files are
-saved temporarily, classified by `file_detector.py`, and run through the
-preprocessing pipeline (OCR, PDF extraction, QR, text normalization) via
-the shared `upload_service.py`. The heavy extraction libraries are
+`/scan/file` and the chat routes accept images and PDFs. Uploaded files
+are saved temporarily, classified by `file_detector.py`, and run through
+the preprocessing pipeline (OCR, PDF extraction, QR, text normalization)
+via the shared `upload_service.py`. The heavy extraction libraries are
 imported lazily inside the endpoint so the rest of the app starts
 without them.
+
+The chat protection toggle is a route-level switch:
+
+- `/chat` and `/chat/secure` run the full pipeline and gate the answer.
+- `/chat/insecure` bypasses the pipeline: an uploaded file is sent to
+  Gemini as raw inline bytes (`LLMService.generate_multimodal_response`,
+  native image/PDF vision) and `ocr_text` is sent through a plain
+  untagged prompt (`prompt_builder.build_insecure_prompt`) with no
+  security rules. Insecure chats and insecure resume scans are still
+  audited as `chat_insecure` / `agent_scan` events flagged
+  `metadata["insecure"]=true`.
+
+Scans and chats are recorded to the database in the background by the
+`AuditService`; the dashboard reads those records back.
 
 The chat gating contract is:
 

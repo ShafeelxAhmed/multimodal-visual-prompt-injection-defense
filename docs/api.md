@@ -205,14 +205,91 @@ Response: same `SecurityReport` shape as `POST /scan/text`, with
 Returns `422` for unsupported file types or when no text can be
 extracted.
 
-## Planned Endpoints
+## Dashboard
 
-These are not implemented yet:
+The dashboard records every scan and chat as a `SecurityEvent` and
+exposes read-only analytics endpoints. Full contract (fields, agent
+filter, widget mapping, frontend notes) is in docs/dashboard.md.
+
+### `GET /dashboard/summary`
+
+Returns all dashboard widget data in one call.
+
+Query params:
 
 ```text
-GET /dashboard
-GET /history
+agent    optional. all | 1 | 2. Omitted/`all` = all agents combined.
+days     optional. days for the scans-over-time widget. Default 7.
 ```
+
+Key fields:
+
+```text
+totals                  total events/scans/chats/blocked/reviewed/allowed
+decision_rates          allow/review/block rates (0.0 - 1.0)
+attack_categories       [{category, count}] rule ids that fired, desc
+detection_method        catched_by_rules vs detected_by_llm_escalation
+judge_stats             completed / error / skipped / escalated
+activity_over_time      [{date, scans, chats, blocked}] last N days
+recent                  latest 10 events for the activity feed
+```
+
+### `GET /dashboard/history`
+
+Paged, filterable event list.
+
+Query params:
+
+```text
+agent       optional. all | 1 | 2
+decision    optional. allow | review | block
+event_type  optional. scan_text | scan_file | chat | chat_insecure | agent_scan
+limit       optional. default 20, max 100
+offset      optional. default 0
+```
+
+Response:
+
+```text
+items  newest-first events (same shape as summary.recent items)
+total  count after filters (for pagination)
+limit  requested limit
+offset requested offset
+```
+
+### `GET /dashboard/events/{event_id}`
+
+Full stored record for one event, including `full_report` (the complete
+`SecurityReport` at the time of the scan). Returns `404` when not found.
+
+### `POST /events`
+
+Ingest endpoint for external agents (e.g. the resume-scanner agent,
+`agent=2`) to record an event into the shared dashboard. Our own
+scan/chat endpoints already log their events to the same store, so the
+frontend never calls this.
+
+Request body:
+
+```json
+{
+  "agent": "2",
+  "source_name": "resume_2026.pdf",
+  "input_type": "pdf",
+  "input_text": "text the agent analyzed",
+  "decision": "block",
+  "risk_score": 85,
+  "risk_level": "high",
+  "attack_categories": ["data_exfiltration"],
+  "judge_escalated": false,
+  "qr_detected": null
+}
+```
+
+Only `agent`, `decision`, and `input_text` are required. Returns `201`
+with `{"id": 42}`.
+
+The stored event id can be used with `GET /dashboard/events/{id}`.
 
 ## Chat Endpoint
 
@@ -220,7 +297,8 @@ GET /history
 pipeline before answering. It accepts `multipart/form-data`:
 
 ```text
-user_query   the user's request (required)
+user_query   the user's request (optional; defaults to "Describe the
+             contents of this document." for document-only requests)
 file         optional image/PDF to extract text from
 ocr_text     optional pre-extracted text (when no file is uploaded)
 confirmed    "true" to proceed past a review flag (default false)
@@ -251,3 +329,71 @@ two different security layers:
 - LLM Security Judge: pre-decision analysis with one-directional escalation.
 - Chat secure prompting: post-decision protection of the final response,
   including the confirmed-review notice passed as context.
+
+## Protection Toggle (Secure / Insecure Chat)
+
+The chat layer exposes two routes so the frontend can switch the
+protection toggle without changing anything else. Both accept the same
+`multipart/form-data` inputs and return the same `ChatResponse`.
+
+### `POST /chat/secure`
+
+Full defense pipeline (alias of `POST /chat`). OCR/PDF extraction,
+preprocessing, rule engine, LLM judge, decision gating, and secure
+prompting all apply. Audited as `event_type="chat"`.
+
+### `POST /chat/insecure`
+
+Protection OFF. Bypasses the entire security pipeline:
+
+- With an uploaded file, the **raw image/PDF bytes** are sent directly to
+  the multimodal model (`gemini-3.1-flash-lite` natively accepts image and
+  PDF inputs). No OCR, no rule scan, no security rules — a hidden prompt
+  injection inside the document is followed by the model.
+- With `ocr_text`, the text is sent through a plain prompt (`build_insecure_prompt`)
+  with no UNTRUSTED wrapper and no security system instruction.
+
+The response is always returned as `decision="allow"`, `blocked=False`,
+`needs_confirmation=False`, `security_report=None`. Audited as
+`event_type="chat_insecure"` with a minimal report flagged
+`metadata["insecure"]=true`.
+
+### Optional `user_query`
+
+`user_query` is optional on all three routes. When the request is
+document-only (a file or `ocr_text` with no query), it defaults to
+`"Describe the contents of this document."`.
+
+A document (`file` or non-empty `ocr_text`) is still required: a bare
+query with no document returns `422`.
+
+## Resume Agent (Agent 2)
+
+The resume scanner is wired into the dashboard as **agent 2**. Both
+routes accept a `multipart/form-data` `file` (image/PDF/text), run OCR /
+PDF extraction, and return the resume report (executive summary, resume
+statistics, security assessment, threat analysis, recommendation).
+
+```text
+/scan   level decision is not applied to resumes; instead the report maps
+        block  -> integrity "Malicious",     recommendation "Reject Resume"
+        review -> integrity "Suspicious",    recommendation "Flag for Manual Review"
+        allow  -> integrity "Verified",      recommendation "Forward to Recruitment AI"
+```
+
+### `POST /resume/analyze`
+
+Runs the full security pipeline on the extracted resume text
+(rule engine + LLM judge). A resume containing prompt-injection text is
+flagged Suspicious/Malicious.
+
+### `POST /resume/analyze/insecure`
+
+Protection OFF for resumes. Skips all detection stages and builds the
+report from a neutral, no-threat security result (`decision=allow`), so
+even an injection-laden resume reports "Verified / Forward to
+Recruitment AI".
+
+Both routes audit every analysis as `event_type="agent_scan"`,
+`agent="2"` (insecure events carry `metadata["insecure"]=true`), so the
+dashboard feed and the agent 2 filter show resume scans.
