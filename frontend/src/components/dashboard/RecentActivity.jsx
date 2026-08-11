@@ -1,20 +1,65 @@
+import {
+  FiAlertTriangle,
+  FiClock,
+  FiCheckCircle,
+  FiImage,
+} from "react-icons/fi";
+
+import Card from "../common/Card";
+import Loading from "../common/Loading";
+import useAsyncData from "../../hooks/useAsyncData";
+import { getRecentActivity } from "../../services/dashboardService";
+
+const typeConfig = {
+  block: { icon: FiAlertTriangle, chip: "bg-danger-subtle text-danger" },
+  review: { icon: FiClock, chip: "bg-warning-subtle text-warning" },
+  allow: { icon: FiCheckCircle, chip: "bg-success-subtle text-success" },
+  ocr: { icon: FiImage, chip: "bg-primary-subtle text-primary" },
+};
+
 export default function RecentActivity() {
-  const activities = [
-    "Blocked prompt injection detected",
-    "Safe document scanned",
-    "OCR completed successfully",
-    "Medium-risk prompt flagged",
-  ];
+  const { data, loading } = useAsyncData(getRecentActivity);
+
+  if (loading || !data) {
+    return (
+      <Card className="p-6">
+        <Loading label="Loading activity…" />
+      </Card>
+    );
+  }
 
   return (
-    <div>
-      <h2>Recent Activity</h2>
+    <Card className="h-full p-6 sm:p-7">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold text-content">Recent activity</h2>
+        <span className="font-mono text-[11px] text-faint">live feed</span>
+      </div>
 
-      <ul>
-        {activities.map((activity, index) => (
-          <li key={index}>{activity}</li>
-        ))}
-      </ul>
-    </div>
+      <ol className="mt-6 space-y-6">
+        {data.map((a) => {
+          const cfg = typeConfig[a.type] ?? typeConfig.ocr;
+          return (
+            <li key={a.id} className="flex gap-4">
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cfg.chip}`}
+              >
+                <cfg.icon className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1 border-b border-border/60 pb-6 last:border-0 last:pb-0">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="text-sm font-semibold text-content">
+                    {a.title}
+                  </p>
+                  <span className="shrink-0 font-mono text-[11px] text-faint">
+                    {a.time}
+                  </span>
+                </div>
+                <p className="mt-1 font-mono text-xs text-muted">{a.detail}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
   );
 }

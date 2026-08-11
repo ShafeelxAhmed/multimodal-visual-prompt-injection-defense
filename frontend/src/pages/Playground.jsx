@@ -1,31 +1,43 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import PageLayout from "../components/layout/PageLayout";
-import PlaygroundLayout from "../components/playground/PlaygroundLayout";
-import ProtectionToggle from "../components/playground/ProtectionToggle";
-import UploadSection from "../components/playground/UploadSection";
+import Container from "../components/common/Container";
+import PlaygroundHeader from "../components/playground/PlaygroundHeader";
+import ReportPanel from "../components/playground/ReportPanel";
 import ChatSection from "../components/playground/ChatSection";
-import SecurityReportPanel from "../components/playground/SecurityReportPanel";
 
 export default function Playground() {
-  const [report, setReport] = useState(null);
+  const [latest, setLatest] = useState({ report: null, insecure: false });
   const [protectionEnabled, setProtectionEnabled] = useState(true);
+  const reportRef = useRef(null);
+
+  useEffect(() => {
+    if (!(latest.report || latest.insecure)) return;
+    requestAnimationFrame(() => {
+      reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, [latest]);
 
   return (
     <PageLayout>
-      <ProtectionToggle
-        enabled={protectionEnabled}
-        setEnabled={setProtectionEnabled}
-      />
+      <Container className="py-12 sm:py-16">
+        <PlaygroundHeader
+          protectionEnabled={protectionEnabled}
+          setProtectionEnabled={setProtectionEnabled}
+        />
 
-      <PlaygroundLayout
-        left={<UploadSection setReport={setReport} />}
-        center={
+        <div className="mt-8 space-y-6">
           <ChatSection
+            scannedText={latest.report?.input_text ?? ""}
+            protectionEnabled={protectionEnabled}
+            onLatest={setLatest}
           />
-        }
-        right={<SecurityReportPanel report={report} />}
-      />
+
+          <div ref={reportRef} className="scroll-mt-24">
+            <ReportPanel report={latest.report} insecure={latest.insecure} />
+          </div>
+        </div>
+      </Container>
     </PageLayout>
   );
 }
