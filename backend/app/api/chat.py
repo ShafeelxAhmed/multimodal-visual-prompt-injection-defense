@@ -52,14 +52,6 @@ def _normalize_query(user_query: str | None) -> str:
     return query or DEFAULT_QUERY
 
 
-def _has_document(file: UploadFile | None, ocr_text: str | None) -> bool:
-    if file is not None and file.filename:
-        return True
-    if ocr_text and ocr_text.strip():
-        return True
-    return False
-
-
 def _mime_for(file: UploadFile) -> str | None:
     """Best-effort mime type for sending a raw document to Gemini."""
 
@@ -114,23 +106,29 @@ def _secure_chat(
 ) -> ChatResponse:
     """Run the full security pipeline, then gate the final answer."""
 
-    if not _has_document(file, ocr_text):
-        raise HTTPException(
-            status_code=422,
-            detail="Provide an uploaded file or ocr_text to analyze.",
-        )
-
     if file is not None and file.filename:
         extraction = extract_uploaded_file(file, UPLOAD_DIR)
         extracted_text = extraction["extracted_text"]
         source_type = extraction["source_type"]
         source_name = file.filename
 
-    else:
+    elif ocr_text and ocr_text.strip():
         extraction = extract_text(ocr_text)
         extracted_text = extraction["extracted_text"]
         source_type = "text"
         source_name = "ocr_text"
+
+    elif (user_query or "").strip():
+        extraction = extract_text(user_query)
+        extracted_text = extraction["extracted_text"]
+        source_type = "text"
+        source_name = "query"
+
+    else:
+        raise HTTPException(
+            status_code=422,
+            detail="Provide an uploaded file, ocr_text, or a text query to analyze.",
+        )
 
     query = _normalize_query(user_query)
 
@@ -160,13 +158,7 @@ def _insecure_chat(
     file: UploadFile | None,
     ocr_text: str | None,
 ) -> ChatResponse:
-    """Bypass the security pipeline and send the document straight to Gemini."""
-
-    if not _has_document(file, ocr_text):
-        raise HTTPException(
-            status_code=422,
-            detail="Provide an uploaded file or ocr_text to analyze.",
-        )
+    """Bypass the security pipeline and send the content straight to Gemini."""
 
     query = _normalize_query(user_query)
 
@@ -192,7 +184,7 @@ def _insecure_chat(
 
         audit_text = f"[raw document: {source_name}]"
 
-    else:
+    elif ocr_text and ocr_text.strip():
         extraction = extract_text(ocr_text)
         extracted_text = extraction["extracted_text"]
         source_type = "text"
@@ -202,6 +194,19 @@ def _insecure_chat(
         result = get_chat_service().process_insecure_chat(
             query,
             extracted_text=extracted_text,
+        )
+
+    elif (user_query or "").strip():
+        source_type = "text"
+        source_name = "query"
+        audit_text = query
+
+        result = get_chat_service().process_insecure_chat(query)
+
+    else:
+        raise HTTPException(
+            status_code=422,
+            detail="Provide an uploaded file, ocr_text, or a text query to analyze.",
         )
 
     report = _insecure_audit_report(audit_text, source_type, source_name)

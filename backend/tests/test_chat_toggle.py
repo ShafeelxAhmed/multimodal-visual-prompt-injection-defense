@@ -122,10 +122,34 @@ def test_chat_insecure_image_sends_raw_bytes(clean_security_events, mocker):
     assert event.source_name == "card.png"
 
 
-def test_chat_insecure_requires_document():
+def test_chat_insecure_accepts_bare_query(mocker):
+    captured = {}
+
+    def _fake_insecure(*args, **kwargs):
+        captured["user_query"] = args[0] if args else kwargs.get("user_query")
+        captured.update(kwargs)
+        return ChatResponse(response="ok", decision="allow")
+
+    mocker.patch(
+        "app.services.chat_service.ChatService.process_insecure_chat",
+        side_effect=_fake_insecure,
+    )
+
     response = client.post(
         "/chat/insecure",
         data={"user_query": "hello"},
+    )
+
+    assert response.status_code == 200
+    assert captured["user_query"] == "hello"
+    assert "extracted_text" not in captured
+    assert "inline_bytes" not in captured
+
+
+def test_chat_insecure_requires_some_content():
+    response = client.post(
+        "/chat/insecure",
+        data={"user_query": ""},
     )
 
     assert response.status_code == 422

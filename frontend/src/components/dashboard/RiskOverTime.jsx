@@ -3,15 +3,14 @@ import { motion, useInView } from "framer-motion";
 
 import Card from "../common/Card";
 import Loading from "../common/Loading";
+import ErrorMessage from "../common/ErrorMessage";
 import { EASE } from "../common/Reveal";
-import useAsyncData from "../../hooks/useAsyncData";
-import { getRiskOverTime } from "../../services/dashboardService";
 
 const W = 640;
 const H = 240;
 const PAD_X = 14;
 const PAD_Y = 22;
-const MAX_RISK = 30;
+const MAX_RISK = 100;
 
 function buildChart(data) {
   const n = data.length;
@@ -24,7 +23,7 @@ function buildChart(data) {
     .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
     .join(" ");
   const area = `${line} L${pts[n - 1].x},${H - PAD_Y} L${pts[0].x},${H - PAD_Y} Z`;
-  const grid = [0, 10, 20, 30].map((v) => {
+  const grid = [0, 25, 50, 75, 100].map((v) => {
     const y = H - PAD_Y - (v / MAX_RISK) * (H - PAD_Y * 2);
     return { value: v, y };
   });
@@ -40,7 +39,6 @@ function RiskChart({ data }) {
     data.reduce((sum, d) => sum + d.risk, 0) / data.length,
   );
   const blockedToday = data[data.length - 1].blocked;
-
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
@@ -146,13 +144,33 @@ function RiskChart({ data }) {
   );
 }
 
-export default function RiskOverTime() {
-  const { data, loading } = useAsyncData(getRiskOverTime);
-
-  if (loading || !data) {
+export default function RiskOverTime({ data = [], loading = true, error = null }) {
+  if (error) {
     return (
-      <Card className="p-6">
+      <Card className="h-full p-6 sm:p-7">
+        <ErrorMessage message="Unable to load risk trend." />
+      </Card>
+    );
+  }
+
+  if (loading) {
+    return (
+      <Card className="h-full p-6 sm:p-7">
         <Loading label="Loading risk trend…" />
+      </Card>
+    );
+  }
+
+  if (data.length < 2) {
+    return (
+      <Card className="h-full p-6 sm:p-7">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-content">Risk over time</h2>
+          <span className="font-mono text-[11px] text-faint">avg score · 7 days</span>
+        </div>
+        <p className="mt-6 font-mono text-xs text-faint">
+          Not enough activity to chart yet.
+        </p>
       </Card>
     );
   }

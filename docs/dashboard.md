@@ -83,6 +83,10 @@ agent    optional. all | 1 | 2. Omitted/`all` = all agents combined.
 days     optional. number of days for the scans-over-time widget. Default 7.
 ```
 
+Each `activity_over_time` point is `{date, scans, chats, blocked, risk}`
+where `risk` is the average `risk_score` of that day's events (0 when no
+events).
+
 Response:
 
 ```json
@@ -115,7 +119,7 @@ Response:
     "escalated": 0
   },
   "activity_over_time": [
-    { "date": "2026-08-05", "scans": 0, "chats": 0, "blocked": 0 }
+    { "date": "2026-08-05", "scans": 0, "chats": 0, "blocked": 0, "risk": 0.0 }
   ],
   "recent": [
     {
@@ -144,7 +148,7 @@ Attack categories       attack_categories
 Detection method split  detection_method.catched_by_rules
                         detection_method.detected_by_llm_escalation
 LLM judge stats         judge_stats.*
-Scans over time         activity_over_time (line/bar chart)
+Scans over time         activity_over_time (line/bar chart, risk = avg score)
 Recent activity feed    recent
 ```
 

@@ -5,8 +5,7 @@ import Card from "../common/Card";
 import Badge from "../common/Badge";
 import RiskPill from "../common/RiskPill";
 import Loading from "../common/Loading";
-import useAsyncData from "../../hooks/useAsyncData";
-import { getScanHistory } from "../../services/dashboardService";
+import ErrorMessage from "../common/ErrorMessage";
 
 const inputIcon = {
   Text: FiType,
@@ -25,13 +24,20 @@ const riskTone = {
 
 const filters = ["All", "Block", "Review", "Allow"];
 
-export default function ScanHistory() {
-  const { data, loading } = useAsyncData(getScanHistory);
+export default function ScanHistory({ data = [], loading = true, error = null }) {
   const [filter, setFilter] = useState("All");
 
-  if (loading || !data) {
+  if (error) {
     return (
-      <Card className="p-6">
+      <Card className="h-full p-6 sm:p-7">
+        <ErrorMessage message="Unable to load scan history." />
+      </Card>
+    );
+  }
+
+  if (loading) {
+    return (
+      <Card className="h-full p-6 sm:p-7">
         <Loading label="Loading scan history…" />
       </Card>
     );
@@ -77,37 +83,45 @@ export default function ScanHistory() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((s) => {
-              const Icon = inputIcon[s.input] ?? FiType;
-              return (
-                <tr
-                  key={s.id}
-                  className="border-b border-border/50 transition-colors last:border-0 hover:bg-background/60"
-                >
-                  <td className="px-3 py-3 font-mono text-xs text-faint">
-                    #{s.id}
-                  </td>
-                  <td className="px-3 py-3">
-                    <span className="flex items-center gap-2 text-muted">
-                      <Icon className="h-4 w-4 text-faint" />
-                      {s.input}
-                    </span>
-                  </td>
-                  <td className="px-3 py-3">
-                    <Badge tone={riskTone[s.risk] ?? "neutral"}>{s.risk}</Badge>
-                  </td>
-                  <td className="px-3 py-3">
-                    <RiskPill action={s.decision} />
-                  </td>
-                  <td className="px-3 py-3 font-mono text-xs text-muted">
-                    {s.rules}
-                  </td>
-                  <td className="px-3 py-3 text-right font-mono text-xs text-faint">
-                    {s.time}
-                  </td>
-                </tr>
-              );
-            })}
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-3 py-8 text-center font-mono text-xs text-faint">
+                  No scans recorded{filter !== "All" ? ` for “${filter}”` : ""} yet.
+                </td>
+              </tr>
+            ) : (
+              rows.map((s) => {
+                const Icon = inputIcon[s.input] ?? FiType;
+                return (
+                  <tr
+                    key={s.id}
+                    className="border-b border-border/50 transition-colors last:border-0 hover:bg-background/60"
+                  >
+                    <td className="px-3 py-3 font-mono text-xs text-faint">
+                      #{s.id}
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className="flex items-center gap-2 text-muted">
+                        <Icon className="h-4 w-4 text-faint" />
+                        {s.input}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3">
+                      <Badge tone={riskTone[s.risk] ?? "neutral"}>{s.risk}</Badge>
+                    </td>
+                    <td className="px-3 py-3">
+                      <RiskPill action={s.decision} />
+                    </td>
+                    <td className="px-3 py-3 font-mono text-xs text-muted">
+                      {s.rules}
+                    </td>
+                    <td className="px-3 py-3 text-right font-mono text-xs text-faint">
+                      {s.time}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

@@ -87,6 +87,7 @@ class ActivityPoint(BaseModel):
     scans: int
     chats: int
     blocked: int
+    risk: float
 
 
 class DashboardSummary(BaseModel):

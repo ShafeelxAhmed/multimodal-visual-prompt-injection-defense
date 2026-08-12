@@ -230,7 +230,7 @@ decision_rates          allow/review/block rates (0.0 - 1.0)
 attack_categories       [{category, count}] rule ids that fired, desc
 detection_method        catched_by_rules vs detected_by_llm_escalation
 judge_stats             completed / error / skipped / escalated
-activity_over_time      [{date, scans, chats, blocked}] last N days
+activity_over_time      [{date, scans, chats, blocked, risk}] last N days
 recent                  latest 10 events for the activity feed
 ```
 
@@ -304,6 +304,10 @@ ocr_text     optional pre-extracted text (when no file is uploaded)
 confirmed    "true" to proceed past a review flag (default false)
 ```
 
+Content is required: an uploaded `file`, `ocr_text`, or a non-empty
+`user_query` (ask-anything). With only `user_query`, the query itself is
+run through the security pipeline and then answered by the model.
+
 Flow:
 
 ```text
@@ -364,8 +368,8 @@ The response is always returned as `decision="allow"`, `blocked=False`,
 document-only (a file or `ocr_text` with no query), it defaults to
 `"Describe the contents of this document."`.
 
-A document (`file` or non-empty `ocr_text`) is still required: a bare
-query with no document returns `422`.
+Some content is always required — a request with an empty `user_query`
+and no document returns `422`.
 
 ## Resume Agent (Agent 2)
 

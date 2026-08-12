@@ -2,18 +2,23 @@ import { motion } from "framer-motion";
 
 import Card from "../common/Card";
 import Loading from "../common/Loading";
+import ErrorMessage from "../common/ErrorMessage";
 import { EASE } from "../common/Reveal";
 import CountUp from "./CountUp";
-import useAsyncData from "../../hooks/useAsyncData";
-import { getDashboardStats } from "../../services/dashboardService";
 
 const RADIUS = 45;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export default function RiskOverview() {
-  const { data, loading } = useAsyncData(getDashboardStats);
+export default function RiskOverview({ totals = null, loading = true, error = null }) {
+  if (error) {
+    return (
+      <Card className="p-6">
+        <ErrorMessage message="Unable to load risk overview." />
+      </Card>
+    );
+  }
 
-  if (loading || !data) {
+  if (loading || !totals) {
     return (
       <Card className="p-6">
         <Loading label="Loading risk overview…" />
@@ -22,14 +27,14 @@ export default function RiskOverview() {
   }
 
   const segments = [
-    { label: "Safe", value: data.safe, stroke: "stroke-success", dot: "bg-success" },
-    { label: "Review", value: data.review, stroke: "stroke-warning", dot: "bg-warning" },
-    { label: "Blocked", value: data.blocked, stroke: "stroke-danger", dot: "bg-danger" },
+    { label: "Safe", value: totals.safe, stroke: "stroke-success", dot: "bg-success" },
+    { label: "Review", value: totals.review, stroke: "stroke-warning", dot: "bg-warning" },
+    { label: "Blocked", value: totals.blocked, stroke: "stroke-danger", dot: "bg-danger" },
   ];
 
   let cumulative = 0;
   const arcs = segments.map((s) => {
-    const pct = data.totalScans > 0 ? (s.value / data.totalScans) * 100 : 0;
+    const pct = totals.totalScans > 0 ? (s.value / totals.totalScans) * 100 : 0;
     const len = (pct / 100) * CIRCUMFERENCE;
     const arc = { ...s, pct, len, offset: -cumulative };
     cumulative += len;
@@ -79,7 +84,7 @@ export default function RiskOverview() {
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <CountUp
-              to={data.totalScans}
+              to={totals.totalScans}
               className="font-mono text-2xl font-semibold leading-none text-content"
             />
             <span className="mt-1 text-xs text-muted">scans analyzed</span>

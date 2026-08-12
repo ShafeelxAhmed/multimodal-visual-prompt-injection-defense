@@ -93,6 +93,7 @@ def _activity_over_time(
             func.date(SecurityEvent.created_at).label("day"),
             SecurityEvent.event_type,
             SecurityEvent.decision,
+            SecurityEvent.risk_score,
             func.count(SecurityEvent.id).label("n"),
         )
         .where(SecurityEvent.created_at >= cutoff)
@@ -100,17 +101,18 @@ def _activity_over_time(
             func.date(SecurityEvent.created_at),
             SecurityEvent.event_type,
             SecurityEvent.decision,
+            SecurityEvent.risk_score,
         )
     )
 
     if agent:
         stmt = stmt.where(SecurityEvent.agent == agent)
 
-    per_day: dict[str, dict[str, int]] = defaultdict(
-        lambda: {"scans": 0, "chats": 0, "blocked": 0}
+    per_day: dict[str, dict[str, int | list[int]]] = defaultdict(
+        lambda: {"scans": 0, "chats": 0, "blocked": 0, "scores": []}
     )
 
-    for day, event_type, decision, n in db.execute(stmt):
+    for day, event_type, decision, risk_score, n in db.execute(stmt):
         bucket = per_day[day]
         if event_type == "chat":
             bucket["chats"] += n
@@ -118,6 +120,8 @@ def _activity_over_time(
             bucket["scans"] += n
         if decision == "block":
             bucket["blocked"] += n
+        if risk_score is not None:
+            bucket["scores"].extend([risk_score] * n)
 
     today = datetime.now(timezone.utc).date()
     points = []
@@ -125,13 +129,16 @@ def _activity_over_time(
     for offset in range(days - 1, -1, -1):
         day = today - timedelta(days=offset)
         key = day.isoformat()
-        bucket = per_day.get(key, {"scans": 0, "chats": 0, "blocked": 0})
+        bucket = per_day.get(key, {"scans": 0, "chats": 0, "blocked": 0, "scores": []})
+        scores = bucket["scores"]
+        avg_risk = round(sum(scores) / len(scores), 1) if scores else 0.0
         points.append(
             {
                 "date": key,
                 "scans": bucket["scans"],
                 "chats": bucket["chats"],
                 "blocked": bucket["blocked"],
+                "risk": avg_risk,
             }
         )
 

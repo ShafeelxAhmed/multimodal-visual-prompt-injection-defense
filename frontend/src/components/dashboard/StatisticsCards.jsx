@@ -7,9 +7,8 @@ import {
 
 import Card from "../common/Card";
 import Loading from "../common/Loading";
+import ErrorMessage from "../common/ErrorMessage";
 import CountUp from "./CountUp";
-import useAsyncData from "../../hooks/useAsyncData";
-import { getDashboardStats } from "../../services/dashboardService";
 
 const pct = (value, total) =>
   total > 0 ? Math.round((value / total) * 100) : 0;
@@ -75,10 +74,16 @@ function MiniStat({ label, value, note, icon: Icon, chip, className }) {
   );
 }
 
-export default function StatisticsCards() {
-  const { data, loading } = useAsyncData(getDashboardStats);
+export default function StatisticsCards({ totals = null, loading = true, error = null }) {
+  if (error) {
+    return (
+      <Card className="col-span-12 p-6">
+        <ErrorMessage message="Unable to load dashboard statistics. Is the backend running?" />
+      </Card>
+    );
+  }
 
-  if (loading || !data) {
+  if (loading || !totals) {
     return (
       <Card className="col-span-12 p-6">
         <Loading label="Loading statistics…" />
@@ -89,23 +94,23 @@ export default function StatisticsCards() {
   return (
     <>
       <TotalCard
-        total={data.totalScans}
-        safe={data.safe}
-        review={data.review}
-        blocked={data.blocked}
+        total={totals.totalScans}
+        safe={totals.safe}
+        review={totals.review}
+        blocked={totals.blocked}
         className="col-span-12 md:col-span-6 lg:col-span-4"
       />
       <MiniStat
         label="Safe"
-        value={data.safe}
-        note={`${pct(data.safe, data.totalScans)}% allowed`}
+        value={totals.safe}
+        note={`${pct(totals.safe, totals.totalScans)}% allowed`}
         icon={FiCheckCircle}
         chip="bg-success-subtle text-success"
         className="col-span-6 md:col-span-6 lg:col-span-3"
       />
       <MiniStat
         label="Blocked"
-        value={data.blocked}
+        value={totals.blocked}
         note="blocked at the gate"
         icon={FiAlertTriangle}
         chip="bg-danger-subtle text-danger"
@@ -113,7 +118,7 @@ export default function StatisticsCards() {
       />
       <MiniStat
         label="Review"
-        value={data.review}
+        value={totals.review}
         note="awaiting review"
         icon={FiEye}
         chip="bg-warning-subtle text-warning"

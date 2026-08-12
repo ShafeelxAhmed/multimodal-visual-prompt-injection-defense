@@ -64,10 +64,37 @@ def test_chat_endpoint_forwards_extracted_text(mocker):
     assert captured["source_type"] == "text"
 
 
-def test_chat_endpoint_requires_text_or_file():
+def test_chat_endpoint_accepts_bare_query(mocker):
+    """
+    A bare text query (no file, no ocr_text) is treated as an
+    ask-anything request and analyzed as content.
+    """
+
+    captured = {}
+
+    def _fake_process(**kwargs):
+        captured.update(kwargs)
+        return ChatResponse(response="ok", decision="allow")
+
+    mocker.patch(
+        "app.services.chat_service.ChatService.process_chat",
+        side_effect=_fake_process,
+    )
+
     response = client.post(
         "/chat",
-        data={"user_query": "Summarize this document."},
+        data={"user_query": "What is 2 + 2?"},
+    )
+
+    assert response.status_code == 200
+    assert captured["extracted_text"] == "What is 2 + 2?"
+    assert captured["source_type"] == "text"
+
+
+def test_chat_endpoint_requires_some_content():
+    response = client.post(
+        "/chat",
+        data={"user_query": ""},
     )
 
     assert response.status_code == 422

@@ -9,12 +9,6 @@ export const NAV_LINKS = [
   { label: "About", to: "/about" },
 ];
 
-export const INPUT_TYPES = {
-  TEXT: "text",
-  IMAGE: "image",
-  PDF: "pdf",
-};
-
 export const ROUTES = {
   HOME: "/",
   PLAYGROUND: "/playground",

@@ -129,6 +129,8 @@ def test_summary_widgets(clean_security_events):
     assert summary["judge_stats"]["escalated"] == 1
 
     assert len(summary["activity_over_time"]) == 7
+    assert "risk" in summary["activity_over_time"][0]
+    assert summary["activity_over_time"][0]["risk"] >= 0
 
     recent = summary["recent"]
     assert len(recent) == 2

@@ -4,7 +4,13 @@ import { FiArrowUpRight, FiPlus, FiShield } from "react-icons/fi";
 import Button from "../common/Button";
 import { EASE } from "../common/Reveal";
 
-export default function DashboardHeader() {
+const AGENTS = [
+  { value: "all", label: "All agents" },
+  { value: "1", label: "Agent 1" },
+  { value: "2", label: "Agent 2" },
+];
+
+export default function DashboardHeader({ agent = "all", setAgent = () => {} }) {
   return (
     <section className="relative col-span-12 overflow-hidden rounded-3xl border border-border/70 bg-gradient-to-br from-primary-subtle via-surface to-surface p-6 shadow-card sm:p-9">
       <FiShield className="pointer-events-none absolute -bottom-10 -right-10 h-64 w-64 text-primary opacity-[0.08]" />
@@ -40,6 +46,21 @@ export default function DashboardHeader() {
             </span>
             live · last 7 days
           </span>
+          <label className="flex items-center gap-2 rounded-full border border-border/70 bg-background px-3 py-1.5 font-mono text-xs text-muted">
+            <span>agent</span>
+            <select
+              value={agent}
+              onChange={(e) => setAgent(e.target.value)}
+              className="cursor-pointer bg-transparent font-mono text-xs font-medium text-content focus:outline-none"
+              aria-label="Filter dashboard by agent"
+            >
+              {AGENTS.map((a) => (
+                <option key={a.value} value={a.value}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <Button to="/playground" size="md">
             <FiPlus className="h-4 w-4" />
             New scan
