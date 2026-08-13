@@ -4,7 +4,6 @@ const links = [
   { label: "Problem", href: "#problem" },
   { label: "Methodology", href: "#methodology" },
   { label: "Results", href: "#results" },
-  { label: "Roadmap", href: "#roadmap" },
 ];
 
 export default function AboutToc() {

@@ -4,7 +4,6 @@ import AboutToc from "../components/about/AboutToc";
 import AboutProblem from "../components/about/AboutProblem";
 import AboutMethodology from "../components/about/AboutMethodology";
 import AboutResults from "../components/about/AboutResults";
-import AboutRoadmap from "../components/about/AboutRoadmap";
 import AboutPlayground from "../components/about/AboutPlayground";
 
 export default function About() {
@@ -15,7 +14,6 @@ export default function About() {
       <AboutProblem />
       <AboutMethodology />
       <AboutResults />
-      <AboutRoadmap />
       <AboutPlayground />
     </PageLayout>
   );

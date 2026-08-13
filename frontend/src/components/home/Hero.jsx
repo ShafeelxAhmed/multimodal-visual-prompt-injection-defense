@@ -9,23 +9,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 import Container from "../common/Container";
 import Button from "../common/Button";
 import { EASE } from "../common/Reveal";
-
-const PARTICLES = [
-  [12, 24, 4, 0, 18], [28, 40, 3, 2.4, 26], [44, 22, 2, 1.2, 22],
-  [60, 52, 3, 3.6, 30], [74, 30, 2, 0.6, 20], [86, 46, 4, 2.2, 28],
-  [18, 58, 2, 1.8, 24], [34, 66, 3, 3.1, 26], [52, 38, 2, 0.9, 22],
-  [66, 20, 3, 2.8, 16], [80, 60, 2, 1.4, 26], [92, 28, 3, 0.4, 20],
-  [8, 44, 3, 3.4, 28], [40, 74, 4, 2.6, 24],
-].map(([left, top, size, delay, duration], i) => ({
-  id: i,
-  left,
-  top,
-  size,
-  delay,
-  duration,
-  drift: (i % 2 === 0 ? 1 : -1) * (30 + (i % 5) * 12),
-  opacity: 0.15 + (i % 4) * 0.07,
-}));
+import ParticleField from "./ParticleField";
 
 function HeroBackground() {
   const mx = useMotionValue(0);
@@ -33,9 +17,8 @@ function HeroBackground() {
   const sx = useSpring(mx, { stiffness: 50, damping: 22 });
   const sy = useSpring(my, { stiffness: 50, damping: 22 });
 
-  const dotsX = useTransform(sx, [-0.5, 0.5], [-14, 14]);
-  const dotsY = useTransform(sy, [-0.5, 0.5], [-10, 10]);
   const glowX = useTransform(sx, [-0.5, 0.5], [18, -18]);
+  const glowY = useTransform(sy, [-0.5, 0.5], [12, -12]);
 
   function handleMouse(e) {
     const r = e.currentTarget.getBoundingClientRect();
@@ -50,37 +33,10 @@ function HeroBackground() {
       aria-hidden="true"
     >
       <motion.div
-        style={{ x: glowX }}
+        style={{ x: glowX, y: glowY }}
         className="absolute -top-40 left-1/2 h-[46rem] w-[46rem] -translate-x-1/2 rounded-full bg-primary/10 blur-[120px]"
       />
-      <motion.div
-        style={{ x: dotsX, y: dotsY }}
-        className="hero-dots absolute -inset-10"
-      />
-      {PARTICLES.map((p) => (
-        <motion.span
-          key={p.id}
-          className="absolute rounded-full bg-primary"
-          style={{
-            left: `${p.left}%`,
-            top: `${p.top}%`,
-            width: p.size,
-            height: p.size,
-            opacity: p.opacity,
-          }}
-          animate={{
-            y: [0, -p.drift, 0],
-            x: [0, p.drift / 2, 0],
-            opacity: [p.opacity, p.opacity * 0.3, p.opacity],
-          }}
-          transition={{
-            duration: p.duration,
-            delay: p.delay,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
-      ))}
+      <ParticleField />
     </div>
   );
 }
