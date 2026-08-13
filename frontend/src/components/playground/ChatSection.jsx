@@ -93,7 +93,6 @@ function ChatBubble({ msg, onConfirm, onCancel, confirming }) {
 }
 
 export default function ChatSection({
-  scannedText = "",
   protectionEnabled = true,
   onLatest = () => {},
 }) {
@@ -124,8 +123,7 @@ export default function ChatSection({
     query,
     { file: f = null, confirmed = false, replaceId = null } = {},
   ) {
-    const ocrText = f ? "" : scannedText;
-    lastRequestRef.current = { query, file: f, ocrText };
+    lastRequestRef.current = { query, file: f };
 
     setLoading(true);
     setConfirming(Boolean(replaceId));
@@ -134,7 +132,6 @@ export default function ChatSection({
     try {
       const res = await sendMessage(query, {
         file: f,
-        ocrText,
         confirmed,
         mode: insecure ? "insecure" : "secure",
       });
@@ -187,16 +184,15 @@ export default function ChatSection({
   }
 
   function handleConfirm(msg) {
-    const { query, file: f, ocrText } = lastRequestRef.current ?? {};
+    const { query, file: f } = lastRequestRef.current ?? {};
     if (!query) return;
-    run(query, { file: f, ocrText, confirmed: true, replaceId: msg.id });
+    run(query, { file: f, confirmed: true, replaceId: msg.id });
   }
 
   function handleCancel(msg) {
     setTranscript((t) => t.filter((m) => m.id !== msg.id));
   }
 
-  const hasContext = Boolean(scannedText);
   const placeholder = isResume
     ? "Ask about a resume…"
     : insecure
@@ -295,13 +291,8 @@ export default function ChatSection({
       )}
 
       <div className="border-t border-border/70 bg-surface-solid px-5 pb-5 pt-4 sm:px-6">
-        {(hasContext || file) && (
+        {file && (
           <div className="mb-2.5 flex flex-wrap items-center gap-2">
-            {hasContext && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-3 py-1 text-xs text-muted">
-                context: last scanned text
-              </span>
-            )}
             {file && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background px-3 py-1 text-xs text-muted">
                 <Paperclip className="h-3 w-3 text-primary" />

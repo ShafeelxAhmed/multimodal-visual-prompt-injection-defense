@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import { Home, Info, Play, LayoutDashboard, Mail } from "lucide-react";
 
 import { Dock, DockIcon, DockItem, DockLabel } from "../ui/Dock";
+import AuthStatus from "./AuthStatus";
 
 const items = [
   { label: "Home", to: "/", icon: Home, end: true },
@@ -59,6 +60,8 @@ export default function DockNavbar() {
             </span>
           </DockIcon>
         </DockItem>
+
+        <AuthStatus />
       </Dock>
     </div>
   );

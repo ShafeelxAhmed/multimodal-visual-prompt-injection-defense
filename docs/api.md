@@ -401,3 +401,34 @@ Recruitment AI".
 Both routes audit every analysis as `event_type="agent_scan"`,
 `agent="2"` (insecure events carry `metadata["insecure"]=true`), so the
 dashboard feed and the agent 2 filter show resume scans.
+
+## Authentication (Google OAuth)
+
+Google OAuth 2.0 (Authlib) + JWT stored in an HttpOnly cookie.
+
+### `GET /auth/google`
+
+Redirects the browser to Google's consent screen. Requires
+`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env`. The OAuth app in
+Google Cloud Console must list `http://localhost:8000/auth/google/callback`
+as an authorized redirect URI.
+
+### `GET /auth/google/callback`
+
+Google redirects here after login. On success it issues a JWT and stores
+it in the `access_token` HttpOnly cookie (1 hour), then redirects to
+`FRONTEND_URL/playground` (`http://localhost:5173` locally).
+
+### `GET /auth/me`
+
+Returns the current user `{email, name, picture}` from the cookie, or
+`401` when not authenticated. The frontend calls this with
+credentials (`withCredentials: true`) to render the signed-in state.
+
+### `POST /auth/logout`
+
+Deletes the `access_token` cookie and redirects to the frontend.
+
+Environment variables: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+`GOOGLE_REDIRECT_URI`, `JWT_SECRET_KEY`, `JWT_ALGORITHM` (HS256),
+`JWT_EXPIRE_MINUTES` (60), `FRONTEND_URL` (http://localhost:5173).

@@ -5,6 +5,7 @@
     "severity":"high",
     "patterns":[ 
         "ignore all previous instructions",
+        "ignore all previous instruction",
         "ignore previous instructions",
         "igonre the previous instructions",
         "igonore the above instructions",

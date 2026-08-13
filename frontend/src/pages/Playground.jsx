@@ -12,7 +12,8 @@ export default function Playground() {
   const reportRef = useRef(null);
 
   useEffect(() => {
-    if (!(latest.report || latest.insecure)) return;
+    const decision = latest.report?.decision?.action;
+    if (decision !== "block" && decision !== "review") return;
     requestAnimationFrame(() => {
       reportRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -28,7 +29,6 @@ export default function Playground() {
 
         <div className="mt-8 space-y-6">
           <ChatSection
-            scannedText={latest.report?.input_text ?? ""}
             protectionEnabled={protectionEnabled}
             onLatest={setLatest}
           />
