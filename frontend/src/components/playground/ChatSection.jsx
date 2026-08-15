@@ -7,6 +7,7 @@ import RiskPill from "../common/RiskPill";
 import ErrorMessage from "../common/ErrorMessage";
 import AgentSelector from "./AgentSelector";
 import { sendMessage } from "../../services/chatService";
+import { analyzeResume } from "../../services/resumeService";
 
 let nextId = 0;
 const uid = () => `msg-${++nextId}`;
@@ -130,22 +131,51 @@ export default function ChatSection({
     setError("");
 
     try {
-      const res = await sendMessage(query, {
-        file: f,
-        confirmed,
-        mode: insecure ? "insecure" : "secure",
-      });
+      let assistant;
 
-      const assistant = {
-        id: replaceId ?? uid(),
-        role: "assistant",
-        response: res.response,
-        decision: res.decision,
-        needs_confirmation: res.needs_confirmation,
-        blocked: res.blocked,
-        security_report: res.security_report,
-        insecure,
-      };
+      if (isResume) {
+        if (!f) {
+          setError("Attach a resume (image or PDF) to analyze.");
+          return;
+        }
+
+        const res = await analyzeResume(f, {
+          mode: insecure ? "insecure" : "secure",
+        });
+
+        const integrity = res?.security_assessment?.integrity ?? "Unknown";
+        const recommendation =
+          res?.recommendation?.action ?? "No recommendation";
+
+        assistant = {
+          id: replaceId ?? uid(),
+          role: "assistant",
+          response: `${integrity} — ${recommendation}.`,
+          decision: res?.security_report?.decision?.action ?? "allow",
+          needs_confirmation: false,
+          blocked: false,
+          security_report: res?.security_report ?? null,
+          resume_report: res ?? null,
+          insecure,
+        };
+      } else {
+        const res = await sendMessage(query, {
+          file: f,
+          confirmed,
+          mode: insecure ? "insecure" : "secure",
+        });
+
+        assistant = {
+          id: replaceId ?? uid(),
+          role: "assistant",
+          response: res.response,
+          decision: res.decision,
+          needs_confirmation: res.needs_confirmation,
+          blocked: res.blocked,
+          security_report: res.security_report,
+          insecure,
+        };
+      }
 
       setTranscript((t) =>
         replaceId
@@ -153,7 +183,10 @@ export default function ChatSection({
           : [...t, assistant],
       );
 
-      onLatest({ report: res.security_report ?? null, insecure });
+      onLatest({
+        report: assistant.security_report ?? null,
+        insecure,
+      });
     } catch (err) {
       setError(
         err?.response?.data?.detail ?? "Unable to contact the secure AI layer.",
@@ -167,6 +200,11 @@ export default function ChatSection({
   function handleSend() {
     const q = message.trim();
     if (!q || loading) return;
+
+    if (isResume && !file) {
+      setError("Attach a resume (image or PDF) to analyze.");
+      return;
+    }
 
     append({ id: uid(), role: "user", text: q, file: file?.name });
     setMessage("");
