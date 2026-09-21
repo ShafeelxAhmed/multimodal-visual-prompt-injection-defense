@@ -23,8 +23,8 @@
   --color-content: #212842;
   --color-muted: #384354;
   --color-faint: #74809a;
-  --color-border: #d6c9b1;
-  --color-border-strong: #b9a887;
+  --color-border: #b9aa8c;
+  --color-border-strong: #97865f;
 
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -58,8 +58,8 @@
   --color-content: #e8ebf4;
   --color-muted: #aab2c5;
   --color-faint: #7d88a2;
-  --color-border: #232a3e;
-  --color-border-strong: #36405c;
+  --color-border: #414b6b;
+  --color-border-strong: #5f6c99;
 
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.4);
@@ -117,15 +117,6 @@ html.theme-anim *::after {
   }
 }
 
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes floaty {
   0%,
   100% {
@@ -134,10 +125,6 @@ html.theme-anim *::after {
   50% {
     transform: translateY(-10px);
   }
-}
-
-.animate-marquee {
-  animation: marquee 40s linear infinite;
 }
 
 .animate-float {
