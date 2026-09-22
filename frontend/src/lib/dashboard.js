@@ -7,21 +7,35 @@ const INPUT_LABEL = {
   qr: "QR",
 };
 
+function parseUTC(iso) {
+  if (!iso) return new Date(NaN);
+  // Backend now emits UTC with timezone (Z or +00:00), but older rows
+  // are naive "2026-09-21T13:05:25.379692" without TZ. Treat naive as UTC.
+  let s = String(iso).trim();
+  // Normalize space-separated SQLite datetime to ISO
+  if (s.includes(" ") && !s.includes("T")) s = s.replace(" ", "T");
+  const hasTZ = s.endsWith("Z") || /[+-]\d{2}:?\d{2}$/.test(s);
+  if (!hasTZ && s.includes("T")) s += "Z";
+  return new Date(s);
+}
+
 function weekdayFromDate(dateStr) {
-  const date = new Date(`${dateStr}T00:00:00`);
+  // dateStr is UTC YYYY-MM-DD from backend activity_over_time.
+  // Parse as UTC midnight and use local weekday for display.
+  const date = parseUTC(`${dateStr}T00:00:00`);
   if (Number.isNaN(date.getTime())) return dateStr;
   return WEEKDAYS[date.getDay()];
 }
 
 function timeFromISO(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  const date = parseUTC(iso);
+  if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 function relativeTime(iso) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  const date = parseUTC(iso);
+  if (Number.isNaN(date.getTime())) return "-";
 
   const diffSec = Math.round((Date.now() - date.getTime()) / 1000);
 
@@ -34,8 +48,15 @@ function relativeTime(iso) {
 export function toTotals(summary) {
   const totals = summary.totals ?? {};
 
+  // total_events is the true total of all recorded inputs (scans + chats).
+  // total_scans only counts scan_text/scan_file/agent_scan, so it is 0 when
+  // most activity is chat — use total_events for the KPI and risk distribution.
+  const totalEvents = totals.total_events ?? 0;
+  const totalScansLegacy = totals.total_scans ?? 0;
+  const total = totalEvents > 0 ? totalEvents : totalScansLegacy;
+
   return {
-    totalScans: totals.total_scans ?? 0,
+    totalScans: total,
     safe: totals.total_allowed ?? 0,
     review: totals.total_reviewed ?? 0,
     blocked: totals.total_blocked ?? 0,
@@ -86,6 +107,6 @@ export function toHistory(items) {
     input: event.qr_detected ? INPUT_LABEL.qr : (INPUT_LABEL[event.input_type] ?? "Text"),
     risk: event.risk_level ?? "safe",
     decision: event.decision ?? "allow",
-    rules: (event.attack_categories ?? []).join(", ") || "—",
+    rules: (event.attack_categories ?? []).join(", ") || "-",
   }));
 }

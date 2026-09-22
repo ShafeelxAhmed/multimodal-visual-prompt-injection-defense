@@ -57,7 +57,7 @@ const points = [
   },
   {
     title: "Escalation only",
-    detail: "The LLM judge can raise the alarm — never silence it.",
+    detail: "The LLM judge can raise the alarm, never silence it.",
   },
   {
     title: "Full transparency",

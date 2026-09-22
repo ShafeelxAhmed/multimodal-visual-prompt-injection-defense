@@ -19,7 +19,7 @@ const stages = [
     n: "1.",
     title: "Multimodal extraction",
     detail:
-      "Text is pulled from whatever the input is — plain text, image pixels via EasyOCR and OpenCV, PDF layers, or QR codes. Each modality returns a normalized extraction result so the rest of the pipeline sees one shape of input.",
+      "Text is pulled from whatever the input is, including plain text, image pixels via EasyOCR and OpenCV, PDF layers, or QR codes. Each modality returns a normalized extraction result so the rest of the pipeline sees one shape of input.",
   },
   {
     n: "2.",
@@ -31,19 +31,19 @@ const stages = [
     n: "3.",
     title: "Signature rule engine",
     detail:
-      "The normalized text is matched against five active rule families — ignore-previous, instruction override, role override, system-prompt disclosure and data exfiltration. Every hit records a rule id, severity and the exact matched pattern.",
+      "The normalized text is matched against five active rule families: ignore-previous, instruction override, role override, system-prompt disclosure and data exfiltration. Every hit records a rule id, severity and the exact matched pattern.",
   },
   {
     n: "4.",
     title: "Probabilistic risk scoring",
     detail:
-      "Matches are de-duplicated per attack category, then each category is treated as an independent indicator of malice and fused with a probabilistic OR — p_fused = 1 − Π(1 − p_c). Severities map to weights (low 20, medium 40, high 70, critical 90) and the fused score maps to safe / low / medium / high / critical.",
+      "Matches are de-duplicated per attack category, then each category is treated as an independent indicator of malice and fused with a probabilistic OR (p_fused = 1 − Π(1 − p_c)). Severities map to weights (low 20, medium 40, high 70, critical 90) and the fused score maps to safe / low / medium / high / critical.",
   },
   {
     n: "5.",
     title: "LLM security judge",
     detail:
-      "When the rule decision is not an outright block, a Gemini classifier reviews the processed text for attacks no signature matches. Escalation is strictly one-directional — allow → review → block — and a rule-based block is never downgraded.",
+      "When the rule decision is not an outright block, a Gemini classifier reviews the processed text for attacks no signature matches. Escalation is strictly one-directional (allow to review to block) and a rule-based block is never downgraded.",
   },
   {
     n: "6.",
@@ -56,9 +56,9 @@ const stages = [
 const fusionExamples = [
   { inputs: "2 medium", score: "64" },
   { inputs: "high + medium", score: "82" },
-  { inputs: "2 high", score: "91 — critical" },
+  { inputs: "2 high", score: "91 (critical)" },
   { inputs: "high + critical", score: "97" },
-  { inputs: "3 low", score: "49 — medium" },
+  { inputs: "3 low", score: "49 (medium)" },
 ];
 
 export default function AboutMethodology() {

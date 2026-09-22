@@ -43,7 +43,7 @@ function ChatBubble({ msg, onConfirm, onCancel, confirming }) {
           <div className="mb-2 flex items-center gap-2">
             <RiskPill action={msg.decision} />
             <span className="font-mono text-[10px] text-faint">
-              risk {msg.security_report.risk?.risk_score ?? "—"}
+              risk {msg.security_report.risk?.risk_score ?? "-"}
             </span>
           </div>
         )}
@@ -84,7 +84,7 @@ function ChatBubble({ msg, onConfirm, onCancel, confirming }) {
           <div className="mt-3 flex items-center gap-2 rounded-xl border border-danger/20 bg-danger-subtle p-3">
             <ShieldOff className="h-4 w-4 shrink-0 text-danger" />
             <p className="font-mono text-xs text-danger">
-              No LLM call was made — the input was refused at the gate.
+              No LLM call was made. The input was refused at the gate.
             </p>
           </div>
         )}
@@ -150,7 +150,7 @@ export default function ChatSection({
         assistant = {
           id: replaceId ?? uid(),
           role: "assistant",
-          response: `${integrity} — ${recommendation}.`,
+          response: `${integrity}: ${recommendation}.`,
           decision: res?.security_report?.decision?.action ?? "allow",
           needs_confirmation: false,
           blocked: false,
@@ -291,7 +291,7 @@ export default function ChatSection({
             </p>
             <p className="mt-1.5 max-w-sm text-sm text-muted">
               {insecure
-                ? "Protection is OFF — prompts go straight to the model with no security gate."
+                ? "Protection is OFF. Prompts go straight to the model with no security gate."
                 : isResume
                   ? "Attach a resume, then ask anything about it."
                   : "Every prompt is analyzed by the full DeepSight pipeline before the model answers."}

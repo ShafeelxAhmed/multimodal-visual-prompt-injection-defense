@@ -463,8 +463,8 @@ function LLMJudgeCard({ report }) {
           <p className="text-sm font-medium text-content">LLM security judge</p>
           <p className="font-mono text-xs text-faint">
             {blocked
-              ? "Skipped — rules already blocked this input."
-              : "Skipped — judge not configured."}
+              ? "Skipped. Rules already blocked this input."
+              : "Skipped. Judge not configured."}
           </p>
         </div>
       </div>
@@ -616,7 +616,7 @@ export default function ReportPanel({ report, insecure = false }) {
             No security analysis available.
           </p>
           <p className="mt-1.5 max-w-xs text-sm text-muted">
-            Send a message or attach an image/PDF in the chat above — the live
+            Send a message or attach an image or PDF in the chat above. The live
             security report appears here.
           </p>
         </div>
@@ -642,7 +642,7 @@ export default function ReportPanel({ report, insecure = false }) {
                 <dt className="text-xs font-medium uppercase tracking-wide text-faint">
                   Input type
                 </dt>
-                <dd className="font-mono text-xs text-muted">—</dd>
+                <dd className="font-mono text-xs text-muted">-</dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-xs font-medium uppercase tracking-wide text-faint">

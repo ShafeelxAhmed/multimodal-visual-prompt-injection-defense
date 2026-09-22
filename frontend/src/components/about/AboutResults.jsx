@@ -58,7 +58,7 @@ export default function AboutResults() {
             <AboutSectionHead
               label="Results"
               title="Measured, not claimed."
-              lead="The defense is evaluated on labeled_text.jsonl — 93 hand-curated samples: 50 attacks and 43 benign prompts, split across canonical, novel and obfuscated kinds. Each configuration is the same pipeline with one layer removed."
+              lead="The defense is evaluated on labeled_text.jsonl with 93 hand-curated samples: 50 attacks and 43 benign prompts, split across canonical, novel and obfuscated kinds. Each configuration is the same pipeline with one layer removed."
             />
           </Reveal>
 
@@ -164,9 +164,9 @@ export default function AboutResults() {
             <p className="text-sm leading-relaxed text-muted">
               <span className="font-semibold text-content">Reading the tables.</span>{" "}
               Rules alone catch canonical attacks. Preprocessing unlocks the
-              obfuscated ones that arrive Base64- or URL-encoded. The LLM judge
+              obfuscated ones that arrive Base64 or URL encoded. The LLM judge
               adds the novel attacks that match no rule. AUROC is unchanged by
-              config C because it measures the rule-based risk score — the
+              config C because it measures the rule-based risk score. The
               judge improves the final binary decision, not the underlying
               score.
             </p>

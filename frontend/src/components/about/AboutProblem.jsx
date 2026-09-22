@@ -44,8 +44,8 @@ export default function AboutProblem() {
             <p className="text-base leading-relaxed text-muted">
               Modern AI systems are driven by natural-language instructions,
               and that affordance is the vulnerability. A prompt injection
-              hides a command inside content the model itself reads — an
-              image, a PDF layer, a QR code, or an encoded string — so the
+              hides a command inside content the model itself reads, such as an
+              image, a PDF layer, a QR code, or an encoded string, so the
               instruction appears to come from the model&apos;s own context
               rather than from an untrusted source.
             </p>
@@ -59,7 +59,7 @@ export default function AboutProblem() {
           <Reveal className="mt-10 rounded-2xl border-l-4 border-primary bg-surface p-6 sm:p-7">
             <p className="text-lg italic leading-relaxed text-content">
               Because the payload rides inside otherwise benign media, most
-              input filters never see it — and the compromise is silent.
+              input filters never see it and the compromise is silent.
             </p>
           </Reveal>
 

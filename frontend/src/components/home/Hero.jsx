@@ -77,9 +77,8 @@ export default function Hero() {
           transition={{ duration: 0.9, delay: 0.18, ease: EASE }}
           className="mt-8 max-w-xl text-pretty text-base leading-relaxed text-muted sm:text-lg"
         >
-          DeepSight scans the text, images, and documents your models receive —
-          and silently blocks hidden prompt injection before it ever reaches
-          them.
+          DeepSight scans the text, images, and documents your models receive
+          and silently blocks hidden prompt injection before it reaches them.
         </motion.p>
 
         <motion.div
