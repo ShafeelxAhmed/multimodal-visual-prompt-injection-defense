@@ -6,7 +6,7 @@ export default function ProtectionToggle({ enabled, setEnabled }) {
       <div className="hidden text-right sm:block">
         <p className="text-sm font-semibold text-content">Protected Mode</p>
         <p className="text-xs text-muted">
-          {enabled ? "Full security pipeline" : "Direct to model — no gate"}
+          {enabled ? "Full security pipeline" : "Direct to model, no gate"}
         </p>
       </div>
 

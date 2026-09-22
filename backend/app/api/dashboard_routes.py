@@ -42,9 +42,15 @@ def _resolve_agent(agent: str | None) -> str | None:
 
 
 def _to_history_item(event: SecurityEvent) -> HistoryItem:
+    # DB stores naive UTC (utcnow). Expose as timezone-aware UTC so ISO
+    # serializes with +00:00 / Z and frontend parses correctly as UTC,
+    # not as local time (fixes 5:30h offset for IST).
+    created = event.created_at
+    if created is not None and created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
     return HistoryItem(
         id=event.id,
-        created_at=event.created_at,
+        created_at=created,
         agent=event.agent or "1",
         event_type=event.event_type,
         source_name=event.source_name,
@@ -88,25 +94,21 @@ def _activity_over_time(
         days=days
     )
 
-    stmt = (
-        select(
-            func.date(SecurityEvent.created_at).label("day"),
-            SecurityEvent.event_type,
-            SecurityEvent.decision,
-            SecurityEvent.risk_score,
-            func.count(SecurityEvent.id).label("n"),
-        )
-        .where(SecurityEvent.created_at >= cutoff)
-        .group_by(
-            func.date(SecurityEvent.created_at),
-            SecurityEvent.event_type,
-            SecurityEvent.decision,
-            SecurityEvent.risk_score,
-        )
-    )
-
+    stmt = select(
+        func.date(SecurityEvent.created_at).label("day"),
+        SecurityEvent.event_type,
+        SecurityEvent.decision,
+        SecurityEvent.risk_score,
+        func.count(SecurityEvent.id).label("n"),
+    ).where(SecurityEvent.created_at >= cutoff)
     if agent:
         stmt = stmt.where(SecurityEvent.agent == agent)
+    stmt = stmt.group_by(
+        func.date(SecurityEvent.created_at),
+        SecurityEvent.event_type,
+        SecurityEvent.decision,
+        SecurityEvent.risk_score,
+    )
 
     per_day: dict[str, dict[str, int | list[int]]] = defaultdict(
         lambda: {"scans": 0, "chats": 0, "blocked": 0, "scores": []}
@@ -220,13 +222,10 @@ def summary(
         ),
     )
 
-    recent_stmt = (
-        select(SecurityEvent)
-        .order_by(SecurityEvent.id.desc())
-        .limit(10)
-    )
+    recent_stmt = select(SecurityEvent)
     if the_agent:
         recent_stmt = recent_stmt.where(SecurityEvent.agent == the_agent)
+    recent_stmt = recent_stmt.order_by(SecurityEvent.id.desc()).limit(10)
 
     recent = [
         _to_history_item(event)
@@ -266,14 +265,10 @@ def history(
 
     total = _count(db, None, *filters)
 
-    stmt = (
-        select(SecurityEvent)
-        .order_by(SecurityEvent.id.desc())
-        .offset(offset)
-        .limit(limit)
-    )
+    stmt = select(SecurityEvent)
     if filters:
         stmt = stmt.where(*filters)
+    stmt = stmt.order_by(SecurityEvent.id.desc()).offset(offset).limit(limit)
 
     items = [
         _to_history_item(event)

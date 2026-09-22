@@ -9,13 +9,13 @@ export const decisionMeta = {
     label: "Review",
     chip: "bg-warning-subtle text-warning",
     tone: "warning",
-    copy: "Suspicious content detected — review recommended.",
+    copy: "Suspicious content detected. Review recommended.",
   },
   block: {
     label: "Blocked",
     chip: "bg-danger-subtle text-danger",
     tone: "danger",
-    copy: "High-risk prompt injection detected — request refused.",
+    copy: "High-risk prompt injection detected. Request refused.",
   },
 };
 

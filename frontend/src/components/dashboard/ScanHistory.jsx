@@ -70,16 +70,16 @@ export default function ScanHistory({ data = [], loading = true, error = null })
         </div>
       </div>
 
-      <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead>
+      <div className="mt-5 max-h-[520px] overflow-y-auto overflow-x-hidden rounded-xl border border-border/40">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 z-10 bg-surface-solid">
             <tr className="border-b border-border/70 font-mono text-[11px] uppercase tracking-wider text-faint">
-              <th className="px-3 py-3 text-left font-medium">id</th>
-              <th className="px-3 py-3 text-left font-medium">input</th>
-              <th className="px-3 py-3 text-left font-medium">risk</th>
-              <th className="px-3 py-3 text-left font-medium">decision</th>
+              <th className="w-[52px] px-3 py-3 text-left font-medium">id</th>
+              <th className="w-[84px] px-3 py-3 text-left font-medium">input</th>
+              <th className="w-[90px] px-3 py-3 text-left font-medium">risk</th>
+              <th className="w-[96px] px-3 py-3 text-left font-medium">decision</th>
               <th className="px-3 py-3 text-left font-medium">matched</th>
-              <th className="px-3 py-3 text-right font-medium">time</th>
+              <th className="w-[84px] px-3 py-3 text-right font-medium">time</th>
             </tr>
           </thead>
           <tbody>
@@ -113,9 +113,11 @@ export default function ScanHistory({ data = [], loading = true, error = null })
                       <RiskPill action={s.decision} />
                     </td>
                     <td className="px-3 py-3 font-mono text-xs text-muted">
-                      {s.rules}
+                      <span className="block max-w-[180px] truncate sm:max-w-none sm:whitespace-normal sm:break-words" title={s.rules}>
+                        {s.rules}
+                      </span>
                     </td>
-                    <td className="px-3 py-3 text-right font-mono text-xs text-faint">
+                    <td className="px-3 py-3 text-right font-mono text-xs text-faint whitespace-nowrap">
                       {s.time}
                     </td>
                   </tr>

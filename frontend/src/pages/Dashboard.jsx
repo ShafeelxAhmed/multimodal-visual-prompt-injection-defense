@@ -32,7 +32,7 @@ export default function Dashboard() {
 
     Promise.all([
       getDashboardSummary({ agent }),
-      getScanHistory({ agent, limit: 50 }),
+      getScanHistory({ agent, limit: 15 }),
     ])
       .then(([summaryData, historyData]) => {
         if (!active) return;

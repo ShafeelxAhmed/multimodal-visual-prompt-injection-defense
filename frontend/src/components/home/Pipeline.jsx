@@ -32,7 +32,7 @@ export default function Pipeline() {
             One quiet pipeline.
           </h2>
           <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-muted">
-            Every input is inspected in order. Any stage can raise the alarm —
+            Every input is inspected in order. Any stage can raise the alarm,
             and a full report comes out the other end.
           </p>
         </Reveal>

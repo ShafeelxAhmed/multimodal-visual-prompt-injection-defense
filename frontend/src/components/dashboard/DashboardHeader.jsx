@@ -28,7 +28,7 @@ export default function DashboardHeader({ agent = "all", setAgent = () => {} }) 
             Scan dashboard
           </h1>
           <p className="mt-3 max-w-xl text-base leading-relaxed text-muted">
-            Every input your models receive — measured, reviewed and blocked in
+            Every input your models receive, measured, reviewed and blocked in
             one place.
           </p>
         </motion.div>

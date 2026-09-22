@@ -31,7 +31,7 @@ export default function Footer() {
 
             <p className="mt-3 text-sm leading-relaxed text-muted">
               Multimodal visual prompt injection defense for enterprise AI
-              systems — protecting against malicious instructions hidden in
+              systems, protecting against malicious instructions hidden in
               text, images, documents, and encoded content.
             </p>
 

@@ -47,7 +47,7 @@ export default function Threat() {
           <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
             Prompt injection hides malicious instructions inside the content
             your AI unknowingly reads. A model obeys commands its operator
-            never approved — and nobody sees it happen.
+            never approved and nobody sees it happen.
           </p>
         </Reveal>
 

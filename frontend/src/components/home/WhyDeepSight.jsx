@@ -57,7 +57,7 @@ export default function WhyDeepSight() {
             Defense that reasons.
           </h2>
           <p className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-muted">
-            Not a single filter — an independent, explainable security layer
+            Not a single filter but an independent, explainable security layer
             built for the way models actually read the world.
           </p>
         </Reveal>
