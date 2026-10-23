@@ -104,8 +104,9 @@ export default function AboutHero() {
             that content reaches the model. It chains multimodal extraction,
             de-obfuscation, signature-based rule detection, probabilistic risk
             scoring and an LLM security judge into a single explainable
-            allow, review, and block decision. On a 93-sample labeled corpus the
-            full configuration reaches perfect accuracy and per-kind recall,
+            allow, review, and block decision. On a 300-sample multimodal corpus
+            (120 benign, 180 attacks across text, image, PDF and QR) the
+            full configuration reaches 0.887 accuracy and 0.939 recall,
             catching canonical, obfuscated and novel injections that no single
             layer catches alone.
           </p>

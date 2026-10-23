@@ -1,0 +1,4 @@
+config,canonical,novel,obfuscated,canonical_n,novel_n,obfuscated_n
+A  rules only,0.033,0.053,0.04,61,94,25
+B  + preprocessing,0.033,0.053,0.08,61,94,25
+C  + LLM judge,0.902,0.947,1.0,61,94,25

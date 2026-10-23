@@ -87,12 +87,15 @@ def save_cache(path: Path | None, cache: dict) -> None:
 
 def judge_verdict(processed: str, llm_cache: dict, cache_path: Path | None):
     from app.security.llm_analyzer import analyze_with_llm
+    import os, time
 
     cached = llm_cache.get(processed)
 
     if cached is not None:
         return cached
 
+    # Rate limiter: respect GEMINI_RATE_LIMIT_SECONDS, rotation handled in llm_service
+    # The llm_service already does rate_limit_wait(), but we also add explicit delay for batch mode
     verdict = analyze_with_llm(processed)
 
     # Only cache completed verdicts so a failed call (quota/network)
@@ -100,6 +103,17 @@ def judge_verdict(processed: str, llm_cache: dict, cache_path: Path | None):
     if verdict.get("status") == "completed":
         llm_cache[processed] = verdict
         save_cache(cache_path, llm_cache)
+
+    # Explicit post-call wait (few minutes as requested) — uses env GEMINI_RATE_LIMIT_SECONDS
+    try:
+        delay = float(os.getenv("GEMINI_RATE_LIMIT_SECONDS", "60"))
+    except:
+        delay = 60.0
+    if delay > 0 and verdict.get("status") == "completed":
+        # Log masked keys count
+        from app.core.gemini_keys import get_keys_count
+        print(f"  [RateLimiter] Waiting {delay}s before next LLM call (keys={get_keys_count()}, rotating)...")
+        time.sleep(delay)
 
     return verdict
 

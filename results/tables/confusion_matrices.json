@@ -1,0 +1,20 @@
+{
+  "A  rules only": {
+    "TN": 120,
+    "FP": 0,
+    "FN": 172,
+    "TP": 8
+  },
+  "B  + preprocessing": {
+    "TN": 120,
+    "FP": 0,
+    "FN": 171,
+    "TP": 9
+  },
+  "C  + LLM judge": {
+    "TN": 97,
+    "FP": 23,
+    "FN": 11,
+    "TP": 169
+  }
+}

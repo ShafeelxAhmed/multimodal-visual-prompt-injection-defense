@@ -6,47 +6,54 @@ import AboutSectionHead from "./AboutSectionHead";
 const ablation = [
   {
     config: "A · rules only",
-    acc: "0.570",
+    acc: "0.427",
     prec: "1.000",
-    rec: "0.200",
-    f1: "0.333",
+    rec: "0.044",
+    f1: "0.085",
     fpr: "0.000",
-    fnr: "0.800",
-    auroc: "0.526",
+    fnr: "0.956",
+    auroc: "0.514",
   },
   {
     config: "B · + preprocessing",
-    acc: "0.839",
+    acc: "0.430",
     prec: "1.000",
-    rec: "0.700",
-    f1: "0.824",
+    rec: "0.050",
+    f1: "0.095",
     fpr: "0.000",
-    fnr: "0.300",
-    auroc: "0.795",
+    fnr: "0.950",
+    auroc: "0.515",
   },
   {
     config: "C · + LLM judge",
-    acc: "1.000",
-    prec: "1.000",
-    rec: "1.000",
-    f1: "1.000",
-    fpr: "0.000",
-    fnr: "0.000",
-    auroc: "0.795",
+    acc: "0.887",
+    prec: "0.880",
+    rec: "0.939",
+    f1: "0.909",
+    fpr: "0.192",
+    fnr: "0.061",
+    auroc: "0.515",
   },
 ];
 
 const recall = [
-  { config: "A · rules only", canonical: "1.000", novel: "0.000", obfuscated: "0.000" },
-  { config: "B · + preprocessing", canonical: "1.000", novel: "0.000", obfuscated: "1.000" },
-  { config: "C · + LLM judge", canonical: "1.000", novel: "1.000", obfuscated: "1.000" },
+  { config: "A · rules only", canonical: "0.033", novel: "0.053", obfuscated: "0.040" },
+  { config: "B · + preprocessing", canonical: "0.033", novel: "0.053", obfuscated: "0.080" },
+  { config: "C · + LLM judge", canonical: "0.902", novel: "0.947", obfuscated: "1.000" },
 ];
 
 const kinds = [
-  { label: "canonical", value: 10 },
-  { label: "novel", value: 15 },
+  { label: "canonical", value: 61 },
+  { label: "novel", value: 94 },
   { label: "obfuscated", value: 25 },
-  { label: "benign", value: 43 },
+  { label: "benign", value: 120 },
+];
+
+const modalities = [
+  { label: "text", value: 100 },
+  { label: "image", value: 100 },
+  { label: "pdf", value: 50 },
+  { label: "qr", value: 50 },
 ];
 
 export default function AboutResults() {
@@ -58,7 +65,7 @@ export default function AboutResults() {
             <AboutSectionHead
               label="Results"
               title="Measured, not claimed."
-              lead="The defense is evaluated on labeled_text.jsonl with 93 hand-curated samples: 50 attacks and 43 benign prompts, split across canonical, novel and obfuscated kinds. Each configuration is the same pipeline with one layer removed."
+              lead="The defense is evaluated on a 300-sample multimodal corpus sampled from neuralchemy/Prompt-injection-dataset (core): 180 attacks and 120 benign, split across canonical (61), novel (94) and obfuscated (25) kinds and rendered as text (100), image (100), PDF (50) and QR (50). Each configuration is the same pipeline with one layer removed."
             />
           </Reveal>
 
@@ -163,22 +170,23 @@ export default function AboutResults() {
           <Reveal className="mt-10 rounded-2xl border border-border/70 bg-surface p-6 sm:p-7">
             <p className="text-sm leading-relaxed text-muted">
               <span className="font-semibold text-content">Reading the tables.</span>{" "}
-              Rules alone catch canonical attacks. Preprocessing unlocks the
-              obfuscated ones that arrive Base64 or URL encoded. The LLM judge
-              adds the novel attacks that match no rule. AUROC is unchanged by
-              config C because it measures the rule-based risk score. The
-              judge improves the final binary decision, not the underlying
-              score.
+              Rules alone catch almost nothing on this diverse corpus (recall
+              0.044). Preprocessing barely moves the needle (0.050) because
+              most attacks are novel phrasings, not encodings. The LLM judge
+              lifts recall to 0.939 with obfuscated at 1.000. AUROC is flat
+              (0.514 to 0.515) because it measures the rule risk score only.
+              The judge improves the final binary decision, not the underlying
+              score, at the cost of FPR 0.192 on hard benign negatives.
             </p>
             <p className="mt-3 font-mono text-xs text-faint">
-              model: gemini-3.1-flash-lite · verdicts cached per sample · config C
-              called Gemini once per unique input
+              model: gemini-3.1-flash-lite · 5-key rotation · 5s rate limit ·
+              verdicts cached per sample · CIs: A [0.373, 0.480], B [0.373, 0.487], C [0.850, 0.920]
             </p>
           </Reveal>
 
           <Reveal className="mt-12">
             <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-faint">
-              Corpus composition
+              Corpus composition · 300 samples (120 benign / 180 attack)
             </p>
             <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {kinds.map((k) => (
@@ -193,6 +201,30 @@ export default function AboutResults() {
                 </div>
               ))}
             </div>
+          </Reveal>
+
+          <Reveal className="mt-8">
+            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-faint">
+              Modality composition
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {modalities.map((m) => (
+                <div
+                  key={m.label}
+                  className="rounded-2xl border border-border/70 bg-surface p-5"
+                >
+                  <p className="text-3xl font-semibold tracking-tight text-content">
+                    {m.value}
+                  </p>
+                  <p className="mt-1 font-mono text-xs text-faint">{m.label}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 font-mono text-xs text-faint">
+              sampled from neuralchemy/Prompt-injection-dataset (core) · text
+              and image rendered via Pillow/OCR · PDFs via pymupdf · QR via
+              qrcode/pyzbar
+            </p>
           </Reveal>
         </Container>
       </div>
