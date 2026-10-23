@@ -150,7 +150,7 @@ export default function ChatSection({
         assistant = {
           id: replaceId ?? uid(),
           role: "assistant",
-          response: `${integrity}: ${recommendation}.`,
+        response: `${integrity}: ${recommendation}.`,
           decision: res?.security_report?.decision?.action ?? "allow",
           needs_confirmation: false,
           blocked: false,
