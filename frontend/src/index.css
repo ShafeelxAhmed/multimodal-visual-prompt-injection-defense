@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-background: #f0e7d5;
+
+  --color-surface: #f8f3e8;
+  --color-surface-solid: #fcf9f2;
+
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-subtle: #e2eaf9;
+  --color-accent: #0ea5e9;
+
+  --color-success: #2e7d32;
+  --color-success-subtle: #e7f2e6;
+  --color-warning: #b26a00;
+  --color-warning-subtle: #f7eed8;
+  --color-danger: #d83b30;
+  --color-danger-subtle: #fbe7e4;
+
+  --color-content: #212842;
+  --color-muted: #384354;
+  --color-faint: #74809a;
+  --color-border: #b9aa8c;
+  --color-border-strong: #97865f;
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular,
+    Menlo, Consolas, "Liberation Mono", monospace;
+
+  --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-lift: 0 2px 4px rgba(15, 23, 42, 0.05), 0 12px 32px rgba(15, 23, 42, 0.1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --color-background: #0b0e17;
+  --color-surface: #111523;
+  --color-surface-solid: #171c2d;
+
+  --color-primary: #4f8cff;
+  --color-primary-hover: #3b76f2;
+  --color-primary-subtle: #16233f;
+  --color-accent: #38bdf8;
+
+  --color-success: #4ade80;
+  --color-success-subtle: #122a1b;
+  --color-warning: #f5b544;
+  --color-warning-subtle: #2c2110;
+  --color-danger: #f97066;
+  --color-danger-subtle: #301718;
+
+  --color-content: #e8ebf4;
+  --color-muted: #aab2c5;
+  --color-faint: #7d88a2;
+  --color-border: #414b6b;
+  --color-border-strong: #5f6c99;
+
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.4), 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.dark .hero-dots {
+  background-image: radial-gradient(
+    circle,
+    rgba(79, 140, 255, 0.4) 2px,
+    transparent 2.5px
+  );
+}
+
+html.theme-anim,
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition:
+    background-color 0.45s ease,
+    border-color 0.45s ease,
+    color 0.45s ease,
+    box-shadow 0.45s ease,
+    fill 0.35s ease,
+    stroke 0.35s ease !important;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-content);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: rgba(37, 99, 235, 0.18);
+    color: var(--color-content);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-content);
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: floaty 6s ease-in-out infinite;
+}
+
+.hero-dots {
+  background-image: radial-gradient(
+    circle,
+    rgba(37, 99, 235, 0.32) 2px,
+    transparent 2.5px
+  );
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 80% 65% at 50% 32%,
+    #000 30%,
+    transparent 72%
+  );
+  mask-image: radial-gradient(
+    ellipse 80% 65% at 50% 32%,
+    #000 30%,
+    transparent 72%
+  );
+}

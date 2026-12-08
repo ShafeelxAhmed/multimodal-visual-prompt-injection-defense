@@ -1,0 +1,1 @@
+Figure: Dataset distribution of the 300-sample multimodal corpus. (a) Class distribution: 120 benign (40.0%) and 180 malicious (60.0%) samples, with malicious split into canonical 61 (20.3%), novel 94 (31.3%), and obfuscated 25 (8.3%). (b) Modality distribution: text 100 (33.3%), image 100 (33.3%), PDF 50 (16.7%), and QR 50 (16.7%).

@@ -3,6 +3,10 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+pdfs/
+*.pdf
+
+
 # C extensions
 *.so
 
@@ -14,8 +18,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -239,3 +243,9 @@ frontend/dist/
 # OS
 .DS_Store
 Thumbs.db
+
+# Temporary OCR output
+temp_pages/
+
+# Ablation runtime artifact: cached LLM judge verdicts (regenerable)
+datasets/llm_judge_cache.json
